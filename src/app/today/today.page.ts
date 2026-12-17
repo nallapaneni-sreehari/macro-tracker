@@ -5,12 +5,13 @@ import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { MealService } from '../services/meal.service';
 import { AstraPage } from '../astra/astra.page';
+import { AddMealSheetComponent, AddMealChoice } from '../components/add-meal-sheet/add-meal-sheet.component';
+import { ToastService } from '../services/toast.service';
 import {
   DailyLog,
   Meal,
   MacroGoals,
   Macros,
-  MealTemplate,
   MEAL_ICONS,
   calculateDailyMacros,
   calculateMealMacros,
@@ -40,7 +41,8 @@ export class TodayPage implements OnInit, OnDestroy {
     private alertCtrl: AlertController,
     private loadingCtrl: LoadingController,
     private modalCtrl: ModalController,
-    private router: Router
+    private router: Router,
+    private toastService: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -132,101 +134,42 @@ export class TodayPage implements OnInit, OnDestroy {
   }
 
   async addMeal(): Promise<void> {
-    const mealNames = Object.keys(MEAL_ICONS);
-    const alert = await this.alertCtrl.create({
-      header: 'Add Meal',
-      inputs: mealNames.map((name) => ({
-        type: 'radio' as const,
-        label: name,
-        value: name,
-      })),
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'From Template',
-          handler: () => {
-            this.addFromTemplate();
-            return true;
-          },
-        },
-        {
-          text: 'Custom Name',
-          handler: () => {
-            this.addCustomMeal();
-            return true;
-          },
-        },
-        {
-          text: 'Add',
-          handler: (value: string) => {
-            if (value) {
-              const icon = MEAL_ICONS[value] || 'restaurant-outline';
-              this.mealService.addMeal(this.selectedDate, value, icon);
-            }
-          },
-        },
-      ],
-    });
-    await alert.present();
-  }
-
-  async addFromTemplate(): Promise<void> {
+    // Capture the day now so the meal lands on the day the sheet was opened for.
+    const date = this.selectedDate;
     const templates = await this.mealService.getTemplates();
-    if (templates.length === 0) {
-      const alert = await this.alertCtrl.create({
-        header: 'No Templates',
-        message: 'You haven\'t saved any meal templates yet. Open a meal and tap "Save as Template" to create one.',
-        buttons: ['OK'],
-      });
-      await alert.present();
-      return;
-    }
-
-    const alert = await this.alertCtrl.create({
-      header: 'Choose Template',
-      inputs: templates.map((t) => ({
-        type: 'radio' as const,
-        label: `${t.name} (${t.items.length} item${t.items.length !== 1 ? 's' : ''})`,
-        value: t.id,
-      })),
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Add',
-          handler: (templateId: string) => {
-            if (templateId) {
-              const template = templates.find((t) => t.id === templateId);
-              if (template) {
-                this.mealService.applyTemplate(this.selectedDate, template);
-              }
-            }
-          },
-        },
-      ],
+    const modal = await this.modalCtrl.create({
+      component: AddMealSheetComponent,
+      componentProps: {
+        dayLabel: this.isToday ? 'today' : this.formatDayLabel(this.selectedDate),
+        existingMealNames: (this.log?.meals || []).map((m) => m.name),
+        templates,
+      },
+      cssClass: 'add-meal-sheet-modal',
+      breakpoints: [0, 1],
+      initialBreakpoint: 1,
+      handle: true,
     });
-    await alert.present();
+    await modal.present();
+
+    const { data, role } = await modal.onWillDismiss<AddMealChoice>();
+    if (role !== 'add' || !data) return;
+
+    try {
+      if (data.kind === 'template') {
+        await this.mealService.applyTemplate(date, data.template);
+        this.toastService.success(`${data.template.name} added`);
+      } else {
+        await this.mealService.addMeal(date, data.name, data.icon);
+        this.toastService.success(`${data.name} added`);
+      }
+    } catch {
+      this.toastService.error('Could not add the meal. Please try again.');
+    }
   }
 
-  async addCustomMeal(): Promise<void> {
-    const alert = await this.alertCtrl.create({
-      header: 'Custom Meal',
-      inputs: [
-        { name: 'name', type: 'text', placeholder: 'Meal name (e.g. Brunch)' },
-      ],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Add',
-          handler: (data) => {
-            const name = (data.name || '').trim();
-            if (name) {
-              this.mealService.addMeal(this.selectedDate, name, 'restaurant-outline');
-            }
-          },
-        },
-      ],
-    });
-    await alert.present();
+  private formatDayLabel(date: string): string {
+    const [y, m, d] = date.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   }
 
   openMeal(meal: Meal): void {

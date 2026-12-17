@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TodayPage } from './today.page';
 import { AstraPageModule } from '../astra/astra.module';
+import { AddMealSheetModule } from '../components/add-meal-sheet/add-meal-sheet.module';
 
 import { TodayPageRoutingModule } from './today-routing.module';
 
@@ -13,7 +14,8 @@ import { TodayPageRoutingModule } from './today-routing.module';
     CommonModule,
     FormsModule,
     TodayPageRoutingModule,
-    AstraPageModule
+    AstraPageModule,
+    AddMealSheetModule
   ],
   declarations: [TodayPage]
 })

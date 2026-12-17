@@ -427,6 +427,14 @@ ion-loading .loading-wrapper {
   --box-shadow: none;
 }
 
+/* ── Add Meal modal: auto-height bottom sheet (theme-agnostic) ── */
+.add-meal-sheet-modal {
+  --height: auto;
+  --border-radius: 24px 24px 0 0;
+  --background: var(--ion-background-color);
+  --backdrop-opacity: 0.4;
+}
+
 /* ── Astra modal: bottom sheet ── */
 .astra-modal {
   --height: 90%;
