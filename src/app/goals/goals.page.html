@@ -1,65 +1,193 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>Goals</ion-title>
-  </ion-toolbar>
-</ion-header>
-
-<ion-content [fullscreen]="true">
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>Daily Macro Goals</ion-card-title>
-      <ion-card-subtitle>Set your daily nutrition targets</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list>
-        <ion-item>
-          <ion-icon name="flame-outline" slot="start" color="danger"></ion-icon>
-          <ion-input label="Calories (kcal)" labelPlacement="stacked" type="number" [(ngModel)]="goals.calories" placeholder="2000"></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-icon name="fish-outline" slot="start" color="success"></ion-icon>
-          <ion-input label="Protein (g)" labelPlacement="stacked" type="number" [(ngModel)]="goals.protein" placeholder="150"></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-icon name="leaf-outline" slot="start" color="warning"></ion-icon>
-          <ion-input label="Carbs (g)" labelPlacement="stacked" type="number" [(ngModel)]="goals.carbs" placeholder="250"></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-icon name="water-outline" slot="start" color="tertiary"></ion-icon>
-          <ion-input label="Fat (g)" labelPlacement="stacked" type="number" [(ngModel)]="goals.fat" placeholder="65"></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-icon name="nutrition-outline" slot="start" color="medium"></ion-icon>
-          <ion-input label="Fiber (g)" labelPlacement="stacked" type="number" [(ngModel)]="goals.fiber" placeholder="30"></ion-input>
-        </ion-item>
-      </ion-list>
-    </ion-card-content>
-  </ion-card>
-
-  <div class="save-area">
-    <ion-button expand="block" (click)="saveGoals()">
-      <ion-icon name="save-outline" slot="start"></ion-icon>
-      Save Goals
-    </ion-button>
+<ion-content class="ui-page">
+  <div class="saved-pill" [class.show]="savedVisible" role="status" aria-live="polite">
+    <ion-icon name="checkmark-circle"></ion-icon> Saved
   </div>
 
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>Quick Presets</ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-button expand="block" fill="outline" (click)="goals = { calories: 1500, protein: 130, carbs: 150, fat: 50, fiber: 25 }">
-        Weight Loss (1500 cal)
-      </ion-button>
-      <ion-button expand="block" fill="outline" (click)="goals = { calories: 2000, protein: 150, carbs: 250, fat: 65, fiber: 30 }">
-        Maintenance (2000 cal)
-      </ion-button>
-      <ion-button expand="block" fill="outline" (click)="goals = { calories: 2800, protein: 200, carbs: 350, fat: 80, fiber: 35 }">
-        Muscle Gain (2800 cal)
-      </ion-button>
-      <ion-button expand="block" fill="outline" (click)="goals = { calories: 3500, protein: 250, carbs: 450, fat: 100, fiber: 40 }">
-        Bulking (3500 cal)
-      </ion-button>
-    </ion-card-content>
-  </ion-card>
+  <div class="page">
+    <header class="page-head">
+      <div class="tt">
+        <h1 class="page-title">Goals</h1>
+        <div class="page-sub">Your plan updates as you choose</div>
+      </div>
+    </header>
+
+    <!-- Plan hero -->
+    <section class="hero plan" aria-live="polite">
+      <div class="plan-top">
+        <span class="hero-pill">{{ objectiveLabel }}</span>
+        <span class="hm burn">Burn {{ effectiveBurn | number }} kcal</span>
+      </div>
+      <div class="hm eat">Eat about</div>
+      <div class="big">{{ goals.calories | number }}<small> kcal / day</small></div>
+      <div class="hm impact">{{ impactText }}</div>
+    </section>
+
+    <!-- Profile needed for an accurate burn -->
+    <div class="group profile-nudge" *ngIf="burn === null">
+      <button type="button" class="row" (click)="goToSettings()">
+        <span class="ri"><ion-icon name="sparkles-outline"></ion-icon></span>
+        <span class="rl">Add your age, weight and height<small>Plans use 2,000 kcal as your burn until then</small></span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+    </div>
+
+    <!-- Step 1: objective -->
+    <h3 class="caption">1 · Your goal</h3>
+    <div class="objectives" role="radiogroup" aria-label="Goal">
+      <button
+        type="button"
+        *ngFor="let o of objectives"
+        class="objective"
+        role="radio"
+        [attr.aria-checked]="objective === o.id"
+        [class.on]="objective === o.id"
+        (click)="chooseObjective(o.id)">
+        <span class="ri"><ion-icon [name]="o.icon"></ion-icon></span>
+        <b>{{ o.label }}</b>
+        <small>{{ o.hint }}</small>
+      </button>
+    </div>
+
+    <!-- Step 2: pace (lose / gain only) -->
+    <ng-container *ngIf="hasPace">
+      <h3 class="caption">2 · Pace</h3>
+      <div class="segmented pace" role="radiogroup" aria-label="Pace">
+        <button
+          type="button"
+          *ngFor="let label of paceLabels; let i = index"
+          role="radio"
+          [attr.aria-checked]="plan?.pace === i && !plan?.custom"
+          [class.on]="plan?.pace === i && !plan?.custom"
+          (click)="choosePace(i)">
+          {{ label }}
+          <small>{{ paceWeekly(i) }}</small>
+        </button>
+      </div>
+      <p class="tip" *ngIf="objective === 'lose'">Steady is easiest to stick with and protects muscle.</p>
+      <p class="tip" *ngIf="objective === 'gain'">A small surplus keeps most of the gain as muscle.</p>
+    </ng-container>
+
+    <!-- Macros -->
+    <h3 class="caption">Daily macros</h3>
+    <div class="tiles">
+      <div class="tile m-protein">
+        <div class="k"><i></i>Protein</div>
+        <div class="v">{{ goals.protein }}<small>g</small></div>
+        <div class="pct">{{ split.protein }}% of kcal</div>
+      </div>
+      <div class="tile m-carbs">
+        <div class="k"><i></i>Carbs</div>
+        <div class="v">{{ goals.carbs }}<small>g</small></div>
+        <div class="pct">{{ split.carbs }}% of kcal</div>
+      </div>
+      <div class="tile m-fat">
+        <div class="k"><i></i>Fat</div>
+        <div class="v">{{ goals.fat }}<small>g</small></div>
+        <div class="pct">{{ split.fat }}% of kcal</div>
+      </div>
+      <div class="tile m-fiber">
+        <div class="k"><i></i>Fiber</div>
+        <div class="v">{{ goals.fiber || 0 }}<small>g</small></div>
+        <div class="pct">daily</div>
+      </div>
+    </div>
+
+    <div class="split-bar macro-split" aria-hidden="true">
+      <i class="m-protein" [style.flex-grow]="split.protein"></i>
+      <i class="m-carbs" [style.flex-grow]="split.carbs"></i>
+      <i class="m-fat" [style.flex-grow]="split.fat"></i>
+    </div>
+
+    <p class="tip" *ngIf="proteinPerKgText">Protein {{ proteinPerKgText }} g per kg of body weight</p>
+
+    <div class="notice warn" *ngIf="atFloor" role="note">
+      <ion-icon name="information-circle-outline"></ion-icon>
+      <span>Your daily burn is low, so the plan stays at the 1,200 kcal minimum. Adding activity (Settings → Activity) is the safer way to create a deficit.</span>
+    </div>
+
+    <div class="notice warn" *ngIf="steepDeficit && !atFloor" role="alert">
+      <ion-icon name="alert-circle-outline"></ion-icon>
+      <span>This is a steep cut. Very low intakes are hard to sustain and can cost muscle; consider a slower pace.</span>
+    </div>
+
+    <!-- Diet style -->
+    <h3 class="caption">Diet style <span class="opt">Optional</span></h3>
+    <div class="chips">
+      <button
+        type="button"
+        *ngFor="let s of styles"
+        class="chip"
+        [attr.aria-pressed]="isStyle(s.id)"
+        [class.on]="isStyle(s.id)"
+        (click)="chooseStyle(s.id)">
+        {{ s.label }}
+      </button>
+    </div>
+
+    <div class="group actions">
+      <button type="button" class="row" (click)="openCustomize()">
+        <span class="ri"><ion-icon name="options-outline"></ion-icon></span>
+        <span class="rl">Customize numbers</span>
+        <span class="rv muted" *ngIf="plan?.custom">Custom</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="row" *ngIf="plan?.custom || plan?.style || !plan" (click)="resetToRecommended()">
+        <span class="ri"><ion-icon name="refresh-outline"></ion-icon></span>
+        <span class="rl">Reset to recommended</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Customize sheet -->
+  <ion-modal
+    class="settings-sheet"
+    [isOpen]="sheetOpen"
+    [breakpoints]="[0, 1]"
+    [initialBreakpoint]="1"
+    [handle]="true"
+    (didDismiss)="sheetOpen = false">
+    <ng-template>
+      <div class="sheet">
+        <h2>Customize</h2>
+        <p class="sub">Macros move in 5% steps and always add up to 100%.</p>
+
+        <div class="big-stepper">
+          <button type="button" aria-label="Fewer calories" (pointerdown)="startRepeat(decCalories, $event)" (pointerup)="stopRepeat()" (pointerleave)="stopRepeat()" (pointercancel)="stopRepeat()"><ion-icon name="remove"></ion-icon></button>
+          <output><b>{{ goals.calories | number }}</b><small>kcal</small></output>
+          <button type="button" aria-label="More calories" (pointerdown)="startRepeat(incCalories, $event)" (pointerup)="stopRepeat()" (pointerleave)="stopRepeat()" (pointercancel)="stopRepeat()"><ion-icon name="add"></ion-icon></button>
+        </div>
+
+        <div class="group mini-steps">
+          <div class="mrow m-protein">
+            <span class="dot"></span>
+            <span class="ml">Protein <small>{{ goals.protein }} g</small></span>
+            <button type="button" aria-label="Less protein" (click)="stepMacro('protein', -1)"><ion-icon name="remove"></ion-icon></button>
+            <output>{{ split.protein }}%</output>
+            <button type="button" aria-label="More protein" (click)="stepMacro('protein', 1)"><ion-icon name="add"></ion-icon></button>
+          </div>
+          <div class="mrow m-carbs">
+            <span class="dot"></span>
+            <span class="ml">Carbs <small>{{ goals.carbs }} g</small></span>
+            <button type="button" aria-label="Fewer carbs" (click)="stepMacro('carbs', -1)"><ion-icon name="remove"></ion-icon></button>
+            <output>{{ split.carbs }}%</output>
+            <button type="button" aria-label="More carbs" (click)="stepMacro('carbs', 1)"><ion-icon name="add"></ion-icon></button>
+          </div>
+          <div class="mrow m-fat">
+            <span class="dot"></span>
+            <span class="ml">Fat <small>{{ goals.fat }} g</small></span>
+            <button type="button" aria-label="Less fat" (click)="stepMacro('fat', -1)"><ion-icon name="remove"></ion-icon></button>
+            <output>{{ split.fat }}%</output>
+            <button type="button" aria-label="More fat" (click)="stepMacro('fat', 1)"><ion-icon name="add"></ion-icon></button>
+          </div>
+          <div class="mrow m-fiber">
+            <span class="dot"></span>
+            <span class="ml">Fiber</span>
+            <button type="button" aria-label="Less fiber" (click)="stepFiber(-1)"><ion-icon name="remove"></ion-icon></button>
+            <output>{{ goals.fiber || 0 }} g</output>
+            <button type="button" aria-label="More fiber" (click)="stepFiber(1)"><ion-icon name="add"></ion-icon></button>
+          </div>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
 </ion-content>

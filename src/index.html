@@ -7,7 +7,7 @@
 
   <base href="/" />
 
-  <meta name="color-scheme" content="light" />
+  <meta name="color-scheme" content="light dark" />
   <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="msapplication-tap-highlight" content="no" />
@@ -23,7 +23,9 @@
   <script>
     (function() {
       var theme = localStorage.getItem('macro_tracker_theme') || 'aurora';
+      var mode = localStorage.getItem('macro_tracker_mode');
       document.body.classList.add('theme-' + theme);
+      if (mode === 'light' || mode === 'dark') document.body.classList.add('mode-' + mode);
     })();
   </script>
 
@@ -38,7 +40,7 @@
         align-items: center;
         justify-content: center;
         flex-direction: column;
-        background: #0f0e1a;
+        background: var(--ion-background-color, #0B0716);
         transition: opacity 0.45s ease, visibility 0.45s ease;
       }
       #app-splash.splash-hide {
@@ -57,12 +59,12 @@
         font-size: 22px;
         font-weight: 800;
         letter-spacing: -0.5px;
-        color: #ffffff;
+        color: var(--ion-text-color, #F1ECFF);
         animation: splashFadeUp 0.5s 0.2s ease both;
       }
       #app-splash span em {
         font-style: normal;
-        color: #6C5CE7;
+        color: var(--ion-color-primary, #A78BFA);
       }
       @keyframes splashPop {
         from { opacity: 0; transform: scale(0.55); }

@@ -1,232 +1,131 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>MacroTracker</ion-title>
-    <ion-buttons slot="end">
-      <ion-button *ngIf="!isToday" fill="clear" (click)="selectedDate = todayKey; onDateChange()">
-        <ion-icon name="today-outline" slot="start"></ion-icon>
-        Today
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
-<!-- SVG defs for calorie ring gradient (hidden, reused by ring) -->
-<svg width="0" height="0" style="position:absolute">
-  <defs>
-    <linearGradient id="calorieGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%"   stop-color="#e17055" />
-      <stop offset="100%" stop-color="#fdcb6e" />
-    </linearGradient>
-  </defs>
-</svg>
-
-<ion-content [fullscreen]="true">
-  <!-- Date Picker -->
-  <div class="date-bar">
-    <ion-button fill="clear" size="small" (click)="goDay(-1)">
-      <ion-icon name="chevron-back-outline"></ion-icon>
-    </ion-button>
-    <ion-chip color="primary" (click)="openDatePicker()">
-      <ion-icon name="calendar-outline"></ion-icon>
-      <ion-label>{{ selectedDate === todayKey ? 'Today · ' + dayName : dayName + ', ' + selectedDate }}</ion-label>
-    </ion-chip>
-    <ion-button fill="clear" size="small" (click)="goDay(1)" [disabled]="isToday">
-      <ion-icon name="chevron-forward-outline"></ion-icon>
-    </ion-button>
-  </div>
-
-  <!-- Daily Macro Summary -->
-  <div class="summary-card" *ngIf="log">
-
-    <!-- Header row -->
-    <div class="summary-header">
-      <div>
-        <h2 class="summary-title">Today's Macros</h2>
-        <p class="summary-sub">{{ completedMeals }}/{{ totalMeals }} meals completed</p>
+<ion-content class="ui-page">
+  <div class="page">
+    <header class="page-head">
+      <div class="tt">
+        <h1 class="page-title">{{ dayTitle }}</h1>
+        <button type="button" class="page-sub" (click)="openDatePicker()" aria-label="Pick a date">
+          {{ dateLabel }}<ion-icon name="chevron-down"></ion-icon>
+        </button>
       </div>
-      <div class="status-badge"
-           [class.badge-success]="macroPercent(dailyMacros.calories, goals.calories) >= 80"
-           [class.badge-warning]="macroPercent(dailyMacros.calories, goals.calories) >= 50 && macroPercent(dailyMacros.calories, goals.calories) < 80"
-           [class.badge-info]="macroPercent(dailyMacros.calories, goals.calories) < 50">
-        <ion-icon [name]="macroPercent(dailyMacros.calories, goals.calories) >= 80 ? 'checkmark-circle' : 'time-outline'"></ion-icon>
-        <span>{{ macroPercent(dailyMacros.calories, goals.calories) >= 80 ? 'On Track' : 'In Progress' }}</span>
+      <div class="page-actions">
+        <button type="button" class="icon-btn" aria-label="Previous day" (click)="goDay(-1)">
+          <ion-icon name="chevron-back"></ion-icon>
+        </button>
+        <button type="button" class="icon-btn" aria-label="Next day" (click)="goDay(1)" [disabled]="isToday">
+          <ion-icon name="chevron-forward"></ion-icon>
+        </button>
+        <button type="button" class="icon-btn accent" aria-label="Ask Milo" (click)="openAstra()">
+          <ion-icon name="sparkles"></ion-icon>
+        </button>
       </div>
-    </div>
+    </header>
 
-    <!-- Calorie ring -->
-    <div class="calorie-ring-wrap">
-      <svg class="calorie-ring" viewBox="0 0 120 120" aria-hidden="true">
-        <circle class="ring-track" cx="60" cy="60" r="54" />
-        <circle class="ring-fill" cx="60" cy="60" r="54"
-          [class.ring-over]="caloriesOver"
-          stroke-dasharray="339 339"
-          [attr.stroke-dashoffset]="ringOffset(macroPercent(dailyMacros.calories, goals.calories))"
-        />
-      </svg>
-      <div class="ring-center">
-        <span class="ring-value">{{ dailyMacros.calories | number:'1.0-0' }}</span>
-        <span class="ring-unit">kcal</span>
-        <span class="ring-remaining" [class.ring-over-text]="caloriesOver">
-          {{ caloriesOver ? 'Over goal' : (caloriesLeft | number:'1.0-0') + ' left' }}
+    <button type="button" class="back-today" *ngIf="!isToday" (click)="goToday()">
+      <ion-icon name="arrow-undo"></ion-icon>Back to today
+    </button>
+
+    <!-- Calorie hero -->
+    <section class="hero kcal-hero" *ngIf="log; else heroSkel">
+      <div class="ring" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <circle class="ring-track" cx="60" cy="60" r="54" />
+          <circle class="ring-fill" cx="60" cy="60" r="54"
+            stroke-dasharray="339 339"
+            [attr.stroke-dashoffset]="ringOffset(caloriePct)" />
+        </svg>
+        <div class="ring-c">
+          <b>{{ dailyMacros.calories | number: '1.0-0' }}</b>
+          <span>kcal eaten</span>
+        </div>
+      </div>
+      <div class="kcal-side">
+        <span class="hero-pill" [class.over]="caloriesOver">
+          <ion-icon *ngIf="caloriesOver" name="alert-circle"></ion-icon>{{ statusLabel }}
         </span>
-        <span class="ring-goal-label">Goal: {{ goals.calories }}</span>
+        <div class="big" *ngIf="!caloriesOver">{{ caloriesLeft | number: '1.0-0' }}<small> left</small></div>
+        <div class="big" *ngIf="caloriesOver">{{ caloriesOverBy | number: '1.0-0' }}<small> over</small></div>
+        <div class="hm goal-line">of {{ goals.calories | number }} kcal goal</div>
+        <div class="hm meals-line" *ngIf="totalMeals">{{ completedMeals }} of {{ totalMeals }} meals eaten</div>
+      </div>
+    </section>
+    <ng-template #heroSkel><div class="skeleton hero-skel"></div></ng-template>
+
+    <!-- Macros -->
+    <h3 class="caption">Macros</h3>
+    <div class="tiles">
+      <div class="tile m-protein">
+        <div class="k"><i></i>Protein</div>
+        <div class="v">{{ dailyMacros.protein | number: '1.0-0' }}<small>/{{ goals.protein }}g</small></div>
+        <div class="meter"><i [style.width.%]="macroPercent(dailyMacros.protein, goals.protein)"></i></div>
+      </div>
+      <div class="tile m-carbs">
+        <div class="k"><i></i>Carbs</div>
+        <div class="v">{{ dailyMacros.carbs | number: '1.0-0' }}<small>/{{ goals.carbs }}g</small></div>
+        <div class="meter"><i [style.width.%]="macroPercent(dailyMacros.carbs, goals.carbs)"></i></div>
+      </div>
+      <div class="tile m-fat">
+        <div class="k"><i></i>Fat</div>
+        <div class="v">{{ dailyMacros.fat | number: '1.0-0' }}<small>/{{ goals.fat }}g</small></div>
+        <div class="meter"><i [style.width.%]="macroPercent(dailyMacros.fat, goals.fat)"></i></div>
+      </div>
+      <div class="tile m-fiber">
+        <div class="k"><i></i>Fiber</div>
+        <div class="v">{{ (dailyMacros.fiber ?? 0) | number: '1.0-0' }}<small>/{{ goals.fiber ?? 0 }}g</small></div>
+        <div class="meter"><i [style.width.%]="macroPercent(dailyMacros.fiber ?? 0, goals.fiber ?? 0)"></i></div>
       </div>
     </div>
 
-    <!-- Macro grid -->
-    <div class="macro-grid">
-
-      <!-- Protein -->
-      <div class="macro-tile">
-        <div class="macro-tile-top">
-          <span class="macro-icon-wrap protein-wrap">
-            <ion-icon name="fish-outline"></ion-icon>
-          </span>
-          <div class="macro-tile-info">
-            <span class="macro-tile-name">Protein</span>
-            <span class="macro-tile-values">
-              <span class="mtv-cur">{{ dailyMacros.protein | number:'1.0-0' }}g</span>
-              <span class="mtv-sep">/</span>
-              <span class="mtv-goal">{{ goals.protein }}g</span>
-            </span>
-          </div>
-          <span class="macro-pct protein-pct">{{ macroPercent(dailyMacros.protein, goals.protein) }}%</span>
-        </div>
-        <div class="macro-bar-track">
-          <div class="macro-bar-fill protein-fill" [style.width.%]="macroPercent(dailyMacros.protein, goals.protein)"></div>
-        </div>
+    <!-- Meals -->
+    <h3 class="caption">Meals <span class="hint" *ngIf="log && log.meals.length">Hold a meal to rename</span></h3>
+    <div class="group meals">
+      <div
+        *ngFor="let meal of log?.meals"
+        class="row meal"
+        [class.done]="meal.completed"
+        role="button"
+        tabindex="0"
+        (click)="openMeal(meal)"
+        (keydown.enter)="openMeal(meal)"
+        (touchstart)="onMealTouchStart($event, meal)"
+        (touchend)="onMealTouchEnd()"
+        (touchmove)="onMealTouchEnd()">
+        <span class="ri"><ion-icon [name]="meal.icon || 'restaurant-outline'"></ion-icon></span>
+        <span class="rl">{{ meal.name }}<small>{{ mealSummary(meal) }}</small></span>
+        <ng-container *ngIf="meal.items.length; else addBtn">
+          <span class="rv">{{ getMealMacros(meal).calories | number: '1.0-0' }}<small>kcal</small></span>
+          <button
+            type="button"
+            class="check"
+            [class.on]="meal.completed"
+            [attr.aria-label]="(meal.completed ? 'Mark not eaten: ' : 'Mark eaten: ') + meal.name"
+            [attr.aria-pressed]="meal.completed"
+            (click)="toggleComplete($event, meal)">
+            <ion-icon [name]="meal.completed ? 'checkmark-circle' : 'ellipse-outline'"></ion-icon>
+          </button>
+        </ng-container>
+        <ng-template #addBtn>
+          <button type="button" class="mini" (click)="addFoodTo($event, meal)"><ion-icon name="add"></ion-icon>Add</button>
+        </ng-template>
       </div>
+      <button type="button" class="row add" (click)="addMeal()">
+        <ion-icon name="add-circle-outline"></ion-icon>Add meal
+      </button>
+    </div>
 
-      <!-- Carbs -->
-      <div class="macro-tile">
-        <div class="macro-tile-top">
-          <span class="macro-icon-wrap carbs-wrap">
-            <ion-icon name="pizza-outline"></ion-icon>
-          </span>
-          <div class="macro-tile-info">
-            <span class="macro-tile-name">Carbs</span>
-            <span class="macro-tile-values">
-              <span class="mtv-cur">{{ dailyMacros.carbs | number:'1.0-0' }}g</span>
-              <span class="mtv-sep">/</span>
-              <span class="mtv-goal">{{ goals.carbs }}g</span>
-            </span>
-          </div>
-          <span class="macro-pct carbs-pct">{{ macroPercent(dailyMacros.carbs, goals.carbs) }}%</span>
-        </div>
-        <div class="macro-bar-track">
-          <div class="macro-bar-fill carbs-fill" [style.width.%]="macroPercent(dailyMacros.carbs, goals.carbs)"></div>
-        </div>
-      </div>
-
-      <!-- Fat -->
-      <div class="macro-tile">
-        <div class="macro-tile-top">
-          <span class="macro-icon-wrap fat-wrap">
-            <ion-icon name="water-outline"></ion-icon>
-          </span>
-          <div class="macro-tile-info">
-            <span class="macro-tile-name">Fat</span>
-            <span class="macro-tile-values">
-              <span class="mtv-cur">{{ dailyMacros.fat | number:'1.0-0' }}g</span>
-              <span class="mtv-sep">/</span>
-              <span class="mtv-goal">{{ goals.fat }}g</span>
-            </span>
-          </div>
-          <span class="macro-pct fat-pct">{{ macroPercent(dailyMacros.fat, goals.fat) }}%</span>
-        </div>
-        <div class="macro-bar-track">
-          <div class="macro-bar-fill fat-fill" [style.width.%]="macroPercent(dailyMacros.fat, goals.fat)"></div>
-        </div>
-      </div>
-
-      <!-- Fiber -->
-      <div class="macro-tile">
-        <div class="macro-tile-top">
-          <span class="macro-icon-wrap fiber-wrap">
-            <ion-icon name="leaf-outline"></ion-icon>
-          </span>
-          <div class="macro-tile-info">
-            <span class="macro-tile-name">Fiber</span>
-            <span class="macro-tile-values">
-              <span class="mtv-cur">{{ dailyMacros.fiber | number:'1.0-0' }}g</span>
-              <span class="mtv-sep">/</span>
-              <span class="mtv-goal">{{ goals.fiber }}g</span>
-            </span>
-          </div>
-          <span class="macro-pct fiber-pct">{{ macroPercent(dailyMacros.fiber ?? 0, goals.fiber ?? 0) }}%</span>
-        </div>
-        <div class="macro-bar-track">
-          <div class="macro-bar-fill fiber-fill" [style.width.%]="macroPercent(dailyMacros.fiber ?? 0, goals.fiber ?? 0)"></div>
-        </div>
-      </div>
-
+    <!-- Water -->
+    <h3 class="caption">Water</h3>
+    <div class="card water" *ngIf="log">
+      <span class="ri tone-protein"><ion-icon name="water"></ion-icon></span>
+      <button type="button" class="water-main" (click)="setWaterCustom()" aria-label="Set water amount">
+        <b>{{ log.waterIntake | number: '1.1-2' }}</b><span class="muted"> / {{ waterGoal | number: '1.1-2' }} L</span>
+        <span class="meter m-protein"><i [style.width.%]="waterPct"></i></span>
+      </button>
+      <button type="button" class="icon-btn" aria-label="Remove 250 ml" (click)="removeWater()" [disabled]="log.waterIntake <= 0">
+        <ion-icon name="remove"></ion-icon>
+      </button>
+      <button type="button" class="icon-btn accent" aria-label="Add 250 ml" (click)="addWater()">
+        <ion-icon name="add"></ion-icon>
+      </button>
     </div>
   </div>
-
-  <!-- Water Intake -->
-  <ion-card class="water-card" *ngIf="log">
-    <ion-card-content>
-      <div class="water-row">
-        <div class="water-label">
-          <ion-icon name="water" color="primary"></ion-icon>
-          <span>Water</span>
-        </div>
-        <div class="water-controls">
-          <ion-button fill="clear" size="small" (click)="removeWater()" [disabled]="log.waterIntake <= 0">
-            <ion-icon name="remove-circle-outline"></ion-icon>
-          </ion-button>
-          <span class="water-count" (click)="setWaterCustom()">{{ log.waterIntake | number:'1.2-2' }} L</span>
-          <ion-button fill="clear" size="small" (click)="addWater()">
-            <ion-icon name="add-circle-outline"></ion-icon>
-          </ion-button>
-        </div>
-      </div>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- Meals List -->
-  <div class="meals-section">
-    <div class="section-header">
-      <h2>Meals</h2>
-      <ion-button fill="clear" (click)="addMeal()">
-        <ion-icon name="add-circle" slot="start"></ion-icon>
-        Add Meal
-      </ion-button>
-    </div>
-
-    <ion-list *ngIf="log && log.meals.length > 0">
-      <ion-item-sliding *ngFor="let meal of log.meals">
-        <ion-item [button]="true" (click)="openMeal(meal)" [class.completed-meal]="meal.completed"
-                  (touchstart)="onMealTouchStart($event, meal)" (touchend)="onMealTouchEnd()" (touchmove)="onMealTouchEnd()">
-          <ion-icon [name]="meal.icon" slot="start" [color]="meal.completed ? 'medium' : 'primary'"></ion-icon>
-          <ion-label>
-            <h2>{{ meal.name }}</h2>
-            <p>{{ meal.items.length }} item{{ meal.items.length !== 1 ? 's' : '' }} · {{ getMealMacros(meal).calories | number:'1.0-0' }} cal</p>
-          </ion-label>
-          <ion-button fill="clear" slot="end" (click)="toggleComplete($event, meal)">
-            <ion-icon [name]="meal.completed ? 'checkmark-circle' : 'ellipse-outline'"
-                      [color]="meal.completed ? 'success' : 'medium'"></ion-icon>
-          </ion-button>
-          <ion-icon name="chevron-forward-outline" slot="end" color="medium"></ion-icon>
-        </ion-item>
-        <ion-item-options side="end">
-          <ion-item-option color="danger" (click)="removeMeal(meal)">
-            <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-          </ion-item-option>
-        </ion-item-options>
-      </ion-item-sliding>
-    </ion-list>
-
-    <div class="empty-state" *ngIf="!log || log.meals.length === 0">
-      <ion-icon name="restaurant-outline" color="medium"></ion-icon>
-      <p>No meals yet. Tap "Add Meal" to get started!</p>
-    </div>
-  </div>
-
-  <!-- Astra FAB -->
-  <ion-fab vertical="bottom" horizontal="end" slot="fixed">
-    <ion-fab-button (click)="openAstra()" color="primary">
-      <ion-icon name="sparkles-outline"></ion-icon>
-    </ion-fab-button>
-  </ion-fab>
 </ion-content>

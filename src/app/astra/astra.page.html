@@ -1,30 +1,21 @@
-<ion-header class="ion-no-border">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-button fill="clear" (click)="dismiss()">
-        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-title>
-      <div class="astra-title">
-        <div class="astra-avatar-sm">
-          <ion-icon name="sparkles"></ion-icon>
-        </div>
-        <div>
-          <span class="title-name">Milo</span>
-          <span class="title-sub">AI Nutrition Assistant</span>
-        </div>
-      </div>
-    </ion-title>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" (click)="clearChat()" title="Clear chat">
-        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
+<ion-header class="ion-no-border milo-header">
+  <header class="page-head">
+    <div class="tt">
+      <h1 class="page-title">Milo</h1>
+      <div class="page-sub">Your nutrition assistant</div>
+    </div>
+    <div class="page-actions">
+      <button type="button" class="icon-btn" aria-label="Clear chat" (click)="clearChat()">
+        <ion-icon name="refresh"></ion-icon>
+      </button>
+      <button type="button" class="icon-btn" aria-label="Close" (click)="dismiss()">
+        <ion-icon name="close"></ion-icon>
+      </button>
+    </div>
+  </header>
 </ion-header>
 
-<ion-content>
+<ion-content class="ui-page">
   <!-- Messages -->
   <div class="chat-scroll" #scrollContainer>
     <div class="messages-wrap">
@@ -59,36 +50,30 @@
 
   <!-- Suggestions -->
   <div *ngIf="showSuggestions" class="suggestions-wrap">
-    <p class="suggestions-label">Try asking:</p>
-    <div class="suggestions-scroll">
+    <h3 class="caption">Try asking</h3>
+    <div class="chips">
       <button
         *ngFor="let s of suggestions"
-        class="suggestion-chip"
+        type="button" class="chip"
         (click)="send(s)"
       >{{ s }}</button>
     </div>
   </div>
 </ion-content>
 
-<!-- Input bar -->
+<!-- Composer -->
 <ion-footer class="ion-no-border">
-  <div class="input-bar">
-    <ion-item lines="none" class="input-item">
-      <ion-input
-        [(ngModel)]="input"
-        placeholder="Ask Milo anything…"
-        (keyup.enter)="send()"
-        [disabled]="loading"
-        class="chat-input"
-      ></ion-input>
-    </ion-item>
-    <ion-button
-      fill="solid"
-      class="send-btn"
-      (click)="send()"
-      [disabled]="!input.trim() || loading"
-    >
-      <ion-icon slot="icon-only" name="arrow-up-outline"></ion-icon>
-    </ion-button>
-  </div>
+  <form class="composer" (ngSubmit)="send()">
+    <input
+      name="message"
+      [(ngModel)]="input"
+      placeholder="Ask Milo anything…"
+      aria-label="Message Milo"
+      autocomplete="off"
+      enterkeyhint="send"
+      [disabled]="loading" />
+    <button type="submit" class="send" aria-label="Send" [disabled]="!input.trim() || loading">
+      <ion-icon name="arrow-up"></ion-icon>
+    </button>
+  </form>
 </ion-footer>

@@ -1,546 +1,258 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+// ══════════════════════════════════════════════════════════════════════════════
+// MacroTracker themes
+// ──────────────────────────────────────────────────────────────────────────────
+// Every theme is one Sass map per colour scheme (light / dark). The `theme` mixin
+// turns a map into the full set of CSS variables, so the whole app reads from:
+//
+//   Ionic standard   --ion-color-{primary,secondary,tertiary,success,warning,danger,
+//                    medium,light,dark}(-rgb,-contrast,-shade,-tint),
+//                    --ion-background-color, --ion-text-color, --ion-card-background,
+//                    --ion-border-color, --ion-toolbar-*, --ion-tab-bar-*, step colours
+//   App tokens       --app-surface, --app-border, --app-track, --app-shadow,
+//                    --app-on-gradient, --theme-gradient, --theme-gradient-subtle,
+//                    --theme-glow
+//   Macro colours    --macro-{protein,carbs,fat,fiber}(-rgb) and Ionic custom
+//                    colours `protein`, `carbs`, `fat`, `fiber` (color="protein")
+//   Summary card     --app-hero-bg, --app-hero-text, --app-hero-muted, --app-hero-track,
+//                    --app-hero-ring-start/-end; gradient themes also set
+//                    --app-hero-on (white "on colour" ink for bars and badges)
+//
+// To add or change a theme: edit or copy one of the maps below. Pages and components
+// must only use these variables, never hard-coded colours.
+// ══════════════════════════════════════════════════════════════════════════════
 
-// ══════════════════════════════════════════════════════════════
-// 🔮 AURORA — Purple-blue gradient, modern SaaS hero
-// ══════════════════════════════════════════════════════════════
-body.theme-aurora {
-  --theme-gradient: linear-gradient(135deg, #6C5CE7, #a29bfe);
-  --theme-gradient-subtle: linear-gradient(135deg, rgba(108, 92, 231, 0.08), rgba(162, 155, 254, 0.06));
-  --theme-glow: rgba(108, 92, 231, 0.25);
+@use 'sass:color';
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:math';
 
-  --ion-color-primary: #6C5CE7;
-  --ion-color-primary-rgb: 108, 92, 231;
-  --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #5f51cb;
-  --ion-color-primary-tint: #7b6ce9;
+// ── helpers ──────────────────────────────────────────────────────────────────
 
-  --ion-color-secondary: #a29bfe;
-  --ion-color-secondary-rgb: 162, 155, 254;
-  --ion-color-secondary-contrast: #ffffff;
-  --ion-color-secondary-contrast-rgb: 255, 255, 255;
-  --ion-color-secondary-shade: #8e89e0;
-  --ion-color-secondary-tint: #aba5fe;
-
-  --ion-color-tertiary: #00cec9;
-  --ion-color-tertiary-rgb: 0, 206, 201;
-  --ion-color-tertiary-contrast: #ffffff;
-  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
-  --ion-color-tertiary-shade: #00b5b1;
-  --ion-color-tertiary-tint: #1ad3ce;
-
-  --ion-color-success: #00b894;
-  --ion-color-success-rgb: 0, 184, 148;
-  --ion-color-success-contrast: #ffffff;
-  --ion-color-success-contrast-rgb: 255, 255, 255;
-  --ion-color-success-shade: #00a282;
-  --ion-color-success-tint: #1abf9f;
-
-  --ion-color-warning: #fdcb6e;
-  --ion-color-warning-rgb: 253, 203, 110;
-  --ion-color-warning-contrast: #2d2d3f;
-  --ion-color-warning-contrast-rgb: 45, 45, 63;
-  --ion-color-warning-shade: #dfb361;
-  --ion-color-warning-tint: #fdd07d;
-
-  --ion-color-danger: #ff6b6b;
-  --ion-color-danger-rgb: 255, 107, 107;
-  --ion-color-danger-contrast: #ffffff;
-  --ion-color-danger-contrast-rgb: 255, 255, 255;
-  --ion-color-danger-shade: #e05e5e;
-  --ion-color-danger-tint: #ff7a7a;
-
-  --ion-color-medium: #a0a0b8;
-  --ion-color-medium-rgb: 160, 160, 184;
-  --ion-color-medium-contrast: #ffffff;
-  --ion-color-medium-contrast-rgb: 255, 255, 255;
-  --ion-color-medium-shade: #8d8da2;
-  --ion-color-medium-tint: #a9a9bf;
-
-  --ion-color-light: #f0eeff;
-  --ion-color-light-rgb: 240, 238, 255;
-  --ion-color-light-contrast: #2d2d3f;
-  --ion-color-light-contrast-rgb: 45, 45, 63;
-  --ion-color-light-shade: #d3d1e0;
-  --ion-color-light-tint: #f2f0ff;
-
-  --ion-background-color: #f8f7ff;
-  --ion-background-color-rgb: 248, 247, 255;
-  --ion-text-color: #2d2d3f;
-  --ion-text-color-rgb: 45, 45, 63;
-
-  --ion-card-background: rgba(255, 255, 255, 0.82);
-  --ion-item-background: transparent;
-  --ion-toolbar-background: #6C5CE7;
-  --ion-toolbar-color: #ffffff;
-  --ion-tab-bar-background: rgba(255, 255, 255, 0.9);
-  --ion-tab-bar-color: #a0a0b8;
-  --ion-tab-bar-color-selected: #6C5CE7;
-
-  --ion-border-color: rgba(108, 92, 231, 0.12);
-  --ion-placeholder-color: #b0b0c4;
+@function rgb-list($c) {
+  @return math.round(color.channel($c, 'red', $space: rgb)) + ', ' +
+    math.round(color.channel($c, 'green', $space: rgb)) + ', ' +
+    math.round(color.channel($c, 'blue', $space: rgb));
 }
 
-// ══════════════════════════════════════════════════════════════
-// 🔥 EMBER — Warm orange-red, energetic fitness vibe
-// ══════════════════════════════════════════════════════════════
-body.theme-ember {
-  --theme-gradient: linear-gradient(135deg, #e17055, #fab1a0);
-  --theme-gradient-subtle: linear-gradient(135deg, rgba(225, 112, 85, 0.08), rgba(250, 177, 160, 0.06));
-  --theme-glow: rgba(225, 112, 85, 0.25);
-
-  --ion-color-primary: #e17055;
-  --ion-color-primary-rgb: 225, 112, 85;
-  --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #c6634b;
-  --ion-color-primary-tint: #e47e66;
-
-  --ion-color-secondary: #fab1a0;
-  --ion-color-secondary-rgb: 250, 177, 160;
-  --ion-color-secondary-contrast: #3d2520;
-  --ion-color-secondary-contrast-rgb: 61, 37, 32;
-  --ion-color-secondary-shade: #dc9c8d;
-  --ion-color-secondary-tint: #fbb9aa;
-
-  --ion-color-tertiary: #fdcb6e;
-  --ion-color-tertiary-rgb: 253, 203, 110;
-  --ion-color-tertiary-contrast: #3d2520;
-  --ion-color-tertiary-contrast-rgb: 61, 37, 32;
-  --ion-color-tertiary-shade: #dfb361;
-  --ion-color-tertiary-tint: #fdd07d;
-
-  --ion-color-success: #00b894;
-  --ion-color-success-rgb: 0, 184, 148;
-  --ion-color-success-contrast: #ffffff;
-  --ion-color-success-contrast-rgb: 255, 255, 255;
-  --ion-color-success-shade: #00a282;
-  --ion-color-success-tint: #1abf9f;
-
-  --ion-color-warning: #ffeaa7;
-  --ion-color-warning-rgb: 255, 234, 167;
-  --ion-color-warning-contrast: #3d2520;
-  --ion-color-warning-contrast-rgb: 61, 37, 32;
-  --ion-color-warning-shade: #e0ce93;
-  --ion-color-warning-tint: #ffecb0;
-
-  --ion-color-danger: #d63031;
-  --ion-color-danger-rgb: 214, 48, 49;
-  --ion-color-danger-contrast: #ffffff;
-  --ion-color-danger-contrast-rgb: 255, 255, 255;
-  --ion-color-danger-shade: #bc2a2b;
-  --ion-color-danger-tint: #da4546;
-
-  --ion-color-medium: #b0a098;
-  --ion-color-medium-rgb: 176, 160, 152;
-  --ion-color-medium-contrast: #ffffff;
-  --ion-color-medium-contrast-rgb: 255, 255, 255;
-  --ion-color-medium-shade: #9b8d86;
-  --ion-color-medium-tint: #b8aaa2;
-
-  --ion-color-light: #fff5f2;
-  --ion-color-light-rgb: 255, 245, 242;
-  --ion-color-light-contrast: #3d2520;
-  --ion-color-light-contrast-rgb: 61, 37, 32;
-  --ion-color-light-shade: #e0d8d5;
-  --ion-color-light-tint: #fff6f3;
-
-  --ion-background-color: #fef9f7;
-  --ion-background-color-rgb: 254, 249, 247;
-  --ion-text-color: #2d2520;
-  --ion-text-color-rgb: 45, 37, 32;
-
-  --ion-card-background: rgba(255, 255, 255, 0.82);
-  --ion-item-background: transparent;
-  --ion-toolbar-background: #e17055;
-  --ion-toolbar-color: #ffffff;
-  --ion-tab-bar-background: rgba(255, 255, 255, 0.9);
-  --ion-tab-bar-color: #b0a098;
-  --ion-tab-bar-color-selected: #e17055;
-
-  --ion-border-color: rgba(225, 112, 85, 0.12);
-  --ion-placeholder-color: #c4b4ac;
+@function contrast-for($c) {
+  $r: color.channel($c, 'red', $space: rgb);
+  $g: color.channel($c, 'green', $space: rgb);
+  $b: color.channel($c, 'blue', $space: rgb);
+  @return if((0.299 * $r + 0.587 * $g + 0.114 * $b) > 165, #111111, #ffffff);
 }
 
-// ══════════════════════════════════════════════════════════════
-// 🌑 MIDNIGHT — Deep dark sleek, pro/dark-first design
-// ══════════════════════════════════════════════════════════════
-body.theme-midnight {
-  --theme-gradient: linear-gradient(135deg, #0984e3, #74b9ff);
-  --theme-gradient-subtle: linear-gradient(135deg, rgba(9, 132, 227, 0.1), rgba(116, 185, 255, 0.06));
-  --theme-glow: rgba(9, 132, 227, 0.3);
-
-  --ion-color-primary: #0984e3;
-  --ion-color-primary-rgb: 9, 132, 227;
-  --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #0874c8;
-  --ion-color-primary-tint: #2290e6;
-
-  --ion-color-secondary: #74b9ff;
-  --ion-color-secondary-rgb: 116, 185, 255;
-  --ion-color-secondary-contrast: #0c1a2e;
-  --ion-color-secondary-contrast-rgb: 12, 26, 46;
-  --ion-color-secondary-shade: #66a3e0;
-  --ion-color-secondary-tint: #82c0ff;
-
-  --ion-color-tertiary: #a29bfe;
-  --ion-color-tertiary-rgb: 162, 155, 254;
-  --ion-color-tertiary-contrast: #ffffff;
-  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
-  --ion-color-tertiary-shade: #8e89e0;
-  --ion-color-tertiary-tint: #aba5fe;
-
-  --ion-color-success: #55efc4;
-  --ion-color-success-rgb: 85, 239, 196;
-  --ion-color-success-contrast: #0c1a2e;
-  --ion-color-success-contrast-rgb: 12, 26, 46;
-  --ion-color-success-shade: #4bd2ac;
-  --ion-color-success-tint: #66f1ca;
-
-  --ion-color-warning: #ffeaa7;
-  --ion-color-warning-rgb: 255, 234, 167;
-  --ion-color-warning-contrast: #0c1a2e;
-  --ion-color-warning-contrast-rgb: 12, 26, 46;
-  --ion-color-warning-shade: #e0ce93;
-  --ion-color-warning-tint: #ffecb0;
-
-  --ion-color-danger: #ff6b6b;
-  --ion-color-danger-rgb: 255, 107, 107;
-  --ion-color-danger-contrast: #ffffff;
-  --ion-color-danger-contrast-rgb: 255, 255, 255;
-  --ion-color-danger-shade: #e05e5e;
-  --ion-color-danger-tint: #ff7a7a;
-
-  --ion-color-medium: #636e8a;
-  --ion-color-medium-rgb: 99, 110, 138;
-  --ion-color-medium-contrast: #ffffff;
-  --ion-color-medium-contrast-rgb: 255, 255, 255;
-  --ion-color-medium-shade: #576179;
-  --ion-color-medium-tint: #737d96;
-
-  --ion-color-light: #1e2d42;
-  --ion-color-light-rgb: 30, 45, 66;
-  --ion-color-light-contrast: #dfe6ed;
-  --ion-color-light-contrast-rgb: 223, 230, 237;
-  --ion-color-light-shade: #1a283b;
-  --ion-color-light-tint: #253348;
-
-  --ion-background-color: #0c1a2e;
-  --ion-background-color-rgb: 12, 26, 46;
-  --ion-text-color: #dfe6ed;
-  --ion-text-color-rgb: 223, 230, 237;
-
-  --ion-card-background: rgba(30, 45, 66, 0.7);
-  --ion-item-background: transparent;
-  --ion-toolbar-background: #131f34;
-  --ion-toolbar-color: #dfe6ed;
-  --ion-tab-bar-background: rgba(19, 31, 52, 0.95);
-  --ion-tab-bar-color: #636e8a;
-  --ion-tab-bar-color-selected: #74b9ff;
-
-  --ion-border-color: rgba(116, 185, 255, 0.12);
-  --ion-placeholder-color: #4a5670;
+@mixin ion-color($name, $c) {
+  $contrast: contrast-for($c);
+  --ion-color-#{$name}: #{$c};
+  --ion-color-#{$name}-rgb: #{rgb-list($c)};
+  --ion-color-#{$name}-contrast: #{$contrast};
+  --ion-color-#{$name}-contrast-rgb: #{rgb-list($contrast)};
+  --ion-color-#{$name}-shade: #{color.mix(#000, $c, 12%)};
+  --ion-color-#{$name}-tint: #{color.mix(#fff, $c, 10%)};
 }
 
-// ══════════════════════════════════════════════════════════════
-// 🪸 CORAL — Pink-coral gradient, fresh & playful
-// ══════════════════════════════════════════════════════════════
-body.theme-coral {
-  --theme-gradient: linear-gradient(135deg, #fd79a8, #e84393);
-  --theme-gradient-subtle: linear-gradient(135deg, rgba(253, 121, 168, 0.08), rgba(232, 67, 147, 0.06));
-  --theme-glow: rgba(253, 121, 168, 0.25);
+@mixin theme($t) {
+  $primary: map.get($t, primary);
+  $bg: map.get($t, bg);
+  $text: map.get($t, text);
+  $surface: map.get($t, surface);
+  $dark: map.get($t, scheme) == dark;
 
-  --ion-color-primary: #e84393;
-  --ion-color-primary-rgb: 232, 67, 147;
-  --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #cc3b81;
-  --ion-color-primary-tint: #ea569e;
+  @each $name in (primary, secondary, tertiary, success, warning, danger, medium) {
+    @include ion-color($name, map.get($t, $name));
+  }
+  @include ion-color(light, color.mix($primary, $surface, 6%));
+  @include ion-color(dark, $text);
+  @each $macro in (protein, carbs, fat, fiber) {
+    @include ion-color($macro, map.get($t, $macro));
+    --macro-#{$macro}: #{map.get($t, $macro)};
+    --macro-#{$macro}-rgb: #{rgb-list(map.get($t, $macro))};
+  }
 
-  --ion-color-secondary: #fd79a8;
-  --ion-color-secondary-rgb: 253, 121, 168;
-  --ion-color-secondary-contrast: #ffffff;
-  --ion-color-secondary-contrast-rgb: 255, 255, 255;
-  --ion-color-secondary-shade: #df6b94;
-  --ion-color-secondary-tint: #fd86b1;
-
-  --ion-color-tertiary: #a29bfe;
-  --ion-color-tertiary-rgb: 162, 155, 254;
-  --ion-color-tertiary-contrast: #ffffff;
-  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
-  --ion-color-tertiary-shade: #8e89e0;
-  --ion-color-tertiary-tint: #aba5fe;
-
-  --ion-color-success: #00b894;
-  --ion-color-success-rgb: 0, 184, 148;
-  --ion-color-success-contrast: #ffffff;
-  --ion-color-success-contrast-rgb: 255, 255, 255;
-  --ion-color-success-shade: #00a282;
-  --ion-color-success-tint: #1abf9f;
-
-  --ion-color-warning: #fdcb6e;
-  --ion-color-warning-rgb: 253, 203, 110;
-  --ion-color-warning-contrast: #3d2030;
-  --ion-color-warning-contrast-rgb: 61, 32, 48;
-  --ion-color-warning-shade: #dfb361;
-  --ion-color-warning-tint: #fdd07d;
-
-  --ion-color-danger: #d63031;
-  --ion-color-danger-rgb: 214, 48, 49;
-  --ion-color-danger-contrast: #ffffff;
-  --ion-color-danger-contrast-rgb: 255, 255, 255;
-  --ion-color-danger-shade: #bc2a2b;
-  --ion-color-danger-tint: #da4546;
-
-  --ion-color-medium: #b0a0a8;
-  --ion-color-medium-rgb: 176, 160, 168;
-  --ion-color-medium-contrast: #ffffff;
-  --ion-color-medium-contrast-rgb: 255, 255, 255;
-  --ion-color-medium-shade: #9b8d94;
-  --ion-color-medium-tint: #b8aab0;
-
-  --ion-color-light: #fff0f5;
-  --ion-color-light-rgb: 255, 240, 245;
-  --ion-color-light-contrast: #3d2030;
-  --ion-color-light-contrast-rgb: 61, 32, 48;
-  --ion-color-light-shade: #e0d4d8;
-  --ion-color-light-tint: #fff2f6;
-
-  --ion-background-color: #fef5f8;
-  --ion-background-color-rgb: 254, 245, 248;
-  --ion-text-color: #2d2030;
-  --ion-text-color-rgb: 45, 32, 48;
-
-  --ion-card-background: rgba(255, 255, 255, 0.82);
+  --ion-background-color: #{$bg};
+  --ion-background-color-rgb: #{rgb-list($bg)};
+  --ion-text-color: #{$text};
+  --ion-text-color-rgb: #{rgb-list($text)};
+  --ion-card-background: #{$surface};
   --ion-item-background: transparent;
-  --ion-toolbar-background: #e84393;
-  --ion-toolbar-color: #ffffff;
-  --ion-tab-bar-background: rgba(255, 255, 255, 0.9);
-  --ion-tab-bar-color: #b0a0a8;
-  --ion-tab-bar-color-selected: #e84393;
+  --ion-toolbar-background: #{$bg};
+  --ion-toolbar-color: #{$text};
+  --ion-tab-bar-background: #{map.get($t, tabbar)};
+  --ion-tab-bar-color: #{map.get($t, medium)};
+  --ion-tab-bar-color-selected: #{$primary};
+  --ion-border-color: #{map.get($t, border)};
+  --ion-placeholder-color: #{color.mix($text, $bg, 40%)};
 
-  --ion-border-color: rgba(232, 67, 147, 0.12);
-  --ion-placeholder-color: #c4b4bc;
+  // Step colours (Ionic 8 + legacy names) so searchbars, segments etc. follow the theme.
+  @for $i from 1 through 19 {
+    $step: $i * 50;
+    $mix: math.percentage(math.div($step, 1000));
+    --ion-color-step-#{$step}: #{color.mix($text, $bg, $mix)};
+    --ion-background-color-step-#{$step}: #{color.mix($text, $bg, $mix)};
+    --ion-text-color-step-#{$step}: #{color.mix($bg, $text, $mix)};
+  }
+
+  // App tokens
+  --app-surface: #{$surface};
+  --app-border: #{map.get($t, border)};
+  --app-track: #{map.get($t, track)};
+  --app-shadow: #{if($dark, 'none', '0 1px 2px rgba(20, 20, 40, 0.04), 0 6px 18px rgba(20, 20, 40, 0.05)')};
+  --app-on-gradient: #ffffff;
+  --theme-gradient: #{map.get($t, gradient)};
+  --theme-gradient-subtle: linear-gradient(160deg, rgba(#{rgb-list($primary)}, #{if($dark, 0.1, 0.06)}) 0%, rgba(#{rgb-list($primary)}, 0) 45%), #{$bg};
+  --theme-glow: rgba(#{rgb-list($primary)}, 0.35);
+
+  // Summary ("hero") card: filled gradient or plain card.
+  @if map.get($t, hero-bg) {
+    --app-hero-bg: #{map.get($t, hero-bg)};
+    --app-hero-text: #ffffff;
+    --app-hero-muted: rgba(255, 255, 255, 0.78);
+    --app-hero-track: rgba(255, 255, 255, 0.22);
+    --app-hero-ring-start: #ffffff;
+    --app-hero-ring-end: rgba(255, 255, 255, 0.7);
+    --app-hero-tile: rgba(255, 255, 255, 0.14);
+    --app-hero-tile-border: rgba(255, 255, 255, 0.2);
+    --app-hero-on: #ffffff;
+    --app-hero-danger: #ffe4e6;
+  } @else {
+    --app-hero-bg: #{$surface};
+    --app-hero-text: #{$text};
+    --app-hero-muted: #{map.get($t, medium)};
+    --app-hero-track: #{map.get($t, track)};
+    --app-hero-ring-start: #{$primary};
+    --app-hero-ring-end: #{map.get($t, secondary)};
+    --app-hero-tile: rgba(#{rgb-list($primary)}, 0.05);
+    --app-hero-tile-border: #{map.get($t, border)};
+    --app-hero-danger: #{map.get($t, danger)};
+  }
 }
 
-// ══════════════════════════════════════════════════════════════
-// 💚 NEON MINT — Electric green, fresh & modern
-// ══════════════════════════════════════════════════════════════
-body.theme-mint {
-  --theme-gradient: linear-gradient(135deg, #00b894, #55efc4);
-  --theme-gradient-subtle: linear-gradient(135deg, rgba(0, 184, 148, 0.08), rgba(85, 239, 196, 0.06));
-  --theme-glow: rgba(0, 184, 148, 0.25);
+// ── palettes ─────────────────────────────────────────────────────────────────
 
-  --ion-color-primary: #00b894;
-  --ion-color-primary-rgb: 0, 184, 148;
-  --ion-color-primary-contrast: #ffffff;
-  --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #00a282;
-  --ion-color-primary-tint: #1abf9f;
+// 🔮 Aurora Neon — electric violet + cyan, gradient summary card
+$aurora-light: (
+  scheme: light,
+  primary: #7C3AED, secondary: #06B6D4, tertiary: #F472B6,
+  success: #10B981, warning: #F59E0B, danger: #EF4444, medium: #736A93,
+  bg: #F5F3FF, surface: #FFFFFF, text: #1A1033, border: #E6E0FB, track: #EDE9FE, tabbar: #FFFFFF,
+  protein: #0891B2, carbs: #EC4899, fat: #8B5CF6, fiber: #16A34A,
+  gradient: linear-gradient(135deg, #7C3AED 0%, #6366F1 55%, #06B6D4 100%),
+  hero-bg: linear-gradient(135deg, #7C3AED 0%, #6366F1 55%, #06B6D4 100%),
+);
+$aurora-dark: (
+  scheme: dark,
+  primary: #A78BFA, secondary: #22D3EE, tertiary: #F472B6,
+  success: #34D399, warning: #FBBF24, danger: #F87171, medium: #9D92C2,
+  bg: #0B0716, surface: #160F27, text: #F1ECFF, border: #271C42, track: #241A3D, tabbar: #0F0A1D,
+  protein: #22D3EE, carbs: #F472B6, fat: #A78BFA, fiber: #4ADE80,
+  gradient: linear-gradient(135deg, #6D28D9 0%, #4F46E5 55%, #0891B2 100%),
+  hero-bg: linear-gradient(135deg, #5B21B6 0%, #4338CA 55%, #0E7490 100%),
+);
 
-  --ion-color-secondary: #55efc4;
-  --ion-color-secondary-rgb: 85, 239, 196;
-  --ion-color-secondary-contrast: #1a2d28;
-  --ion-color-secondary-contrast-rgb: 26, 45, 40;
-  --ion-color-secondary-shade: #4bd2ac;
-  --ion-color-secondary-tint: #66f1ca;
+// 🔥 Ember Sunset — orange → magenta, gradient summary card
+$ember-light: (
+  scheme: light,
+  primary: #EA580C, secondary: #DB2777, tertiary: #0EA5E9,
+  success: #16A34A, warning: #D97706, danger: #DC2626, medium: #8F6B55,
+  bg: #FFF7ED, surface: #FFFFFF, text: #2A1405, border: #FBE4CF, track: #FDEBDB, tabbar: #FFFFFF,
+  protein: #0284C7, carbs: #D97706, fat: #E11D48, fiber: #65A30D,
+  gradient: linear-gradient(135deg, #F97316 0%, #EF4444 50%, #DB2777 100%),
+  hero-bg: linear-gradient(135deg, #F97316 0%, #EF4444 50%, #DB2777 100%),
+);
+$ember-dark: (
+  scheme: dark,
+  primary: #FB923C, secondary: #F472B6, tertiary: #38BDF8,
+  success: #4ADE80, warning: #FBBF24, danger: #F87171, medium: #B08C77,
+  bg: #140A06, surface: #21130C, text: #FFEDE0, border: #382015, track: #36200F, tabbar: #100804,
+  protein: #38BDF8, carbs: #FBBF24, fat: #FB7185, fiber: #A3E635,
+  gradient: linear-gradient(135deg, #EA580C 0%, #DC2626 50%, #BE185D 100%),
+  hero-bg: linear-gradient(135deg, #C2410C 0%, #B91C1C 50%, #9D174D 100%),
+);
 
-  --ion-color-tertiary: #0984e3;
-  --ion-color-tertiary-rgb: 9, 132, 227;
-  --ion-color-tertiary-contrast: #ffffff;
-  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
-  --ion-color-tertiary-shade: #0874c8;
-  --ion-color-tertiary-tint: #2290e6;
+// 🌙 Midnight OLED — true black, always dark
+$midnight: (
+  scheme: dark,
+  primary: #0A84FF, secondary: #64D2FF, tertiary: #BF5AF2,
+  success: #30D158, warning: #FFD60A, danger: #FF453A, medium: #8E8E98,
+  bg: #000000, surface: #0F0F12, text: #F5F5F7, border: #1F1F25, track: #1C1C22, tabbar: #000000,
+  protein: #64D2FF, carbs: #FFD60A, fat: #BF5AF2, fiber: #30D158,
+  gradient: linear-gradient(135deg, #0A84FF 0%, #0060DF 100%),
+  hero-bg: null,
+);
 
-  --ion-color-success: #00cec9;
-  --ion-color-success-rgb: 0, 206, 201;
-  --ion-color-success-contrast: #ffffff;
-  --ion-color-success-contrast-rgb: 255, 255, 255;
-  --ion-color-success-shade: #00b5b1;
-  --ion-color-success-tint: #1ad3ce;
+// 🪸 Coral Peach — coral → peach, gradient summary card
+$coral-light: (
+  scheme: light,
+  primary: #E8483F, secondary: #FF9F84, tertiary: #06B6D4,
+  success: #16A34A, warning: #CA8A04, danger: #B91C1C, medium: #8D6F6A,
+  bg: #FFF5F1, surface: #FFFFFF, text: #2E1A1F, border: #F8E0D7, track: #FCE8E1, tabbar: #FFFFFF,
+  protein: #0891B2, carbs: #CA8A04, fat: #A855F7, fiber: #65A30D,
+  gradient: linear-gradient(135deg, #E8483F 0%, #F2675A 55%, #F58A6A 100%),
+  hero-bg: linear-gradient(135deg, #E8483F 0%, #F2675A 55%, #F58A6A 100%),
+);
+$coral-dark: (
+  scheme: dark,
+  primary: #FF8A7A, secondary: #FFC2B0, tertiary: #22D3EE,
+  success: #4ADE80, warning: #FACC15, danger: #F87171, medium: #B4928C,
+  bg: #1A0F12, surface: #28181C, text: #FBEAE6, border: #3D252B, track: #3D252B, tabbar: #140B0E,
+  protein: #22D3EE, carbs: #FACC15, fat: #D8B4FE, fiber: #A3E635,
+  gradient: linear-gradient(135deg, #C9443C 0%, #D0584B 55%, #D0705A 100%),
+  hero-bg: linear-gradient(135deg, #B23A3A 0%, #C9554A 50%, #C9785C 100%),
+);
 
-  --ion-color-warning: #fdcb6e;
-  --ion-color-warning-rgb: 253, 203, 110;
-  --ion-color-warning-contrast: #1a2d28;
-  --ion-color-warning-contrast-rgb: 26, 45, 40;
-  --ion-color-warning-shade: #dfb361;
-  --ion-color-warning-tint: #fdd07d;
+// 🌿 Mint Sage — muted sage on paper cream, plain summary card
+$mint-light: (
+  scheme: light,
+  primary: #4F7F6A, secondary: #8DAF86, tertiary: #5B8DB8,
+  success: #5E8C4F, warning: #C99A2E, danger: #B5483B, medium: #6F7A72,
+  bg: #F5F4EE, surface: #FFFFFF, text: #1F2A24, border: #E4E2D6, track: #ECEAE0, tabbar: #FBFAF6,
+  protein: #5B8DB8, carbs: #C99A2E, fat: #B4746B, fiber: #6E9F5B,
+  gradient: linear-gradient(135deg, #4F7F6A 0%, #659680 100%),
+  hero-bg: null,
+);
+$mint-dark: (
+  scheme: dark,
+  primary: #8FBFA5, secondary: #B9D4B2, tertiary: #86AED3,
+  success: #94BD80, warning: #E3BC6A, danger: #E07A6E, medium: #95A399,
+  bg: #111613, surface: #1A211D, text: #E6EBE5, border: #2A332D, track: #2A332D, tabbar: #0D110F,
+  protein: #86AED3, carbs: #E3BC6A, fat: #CF968D, fiber: #94BD80,
+  gradient: linear-gradient(135deg, #5F9278 0%, #46735F 100%),
+  hero-bg: null,
+);
 
-  --ion-color-danger: #ff6b6b;
-  --ion-color-danger-rgb: 255, 107, 107;
-  --ion-color-danger-contrast: #ffffff;
-  --ion-color-danger-contrast-rgb: 255, 255, 255;
-  --ion-color-danger-shade: #e05e5e;
-  --ion-color-danger-tint: #ff7a7a;
+// ── theme classes ────────────────────────────────────────────────────────────
 
-  --ion-color-medium: #8eab9f;
-  --ion-color-medium-rgb: 142, 171, 159;
-  --ion-color-medium-contrast: #ffffff;
-  --ion-color-medium-contrast-rgb: 255, 255, 255;
-  --ion-color-medium-shade: #7d968c;
-  --ion-color-medium-tint: #99b3a9;
+// Colour mode: no mode class = follow the system; body.mode-light / body.mode-dark
+// force a mode (set by SettingsService from Settings → Appearance → Mode).
+// Midnight OLED has a single dark palette and ignores the mode.
+$themes: (
+  'aurora': ($aurora-light, $aurora-dark),
+  'ember': ($ember-light, $ember-dark),
+  'coral': ($coral-light, $coral-dark),
+  'mint': ($mint-light, $mint-dark),
+);
 
-  --ion-color-light: #ecfff7;
-  --ion-color-light-rgb: 236, 255, 247;
-  --ion-color-light-contrast: #1a2d28;
-  --ion-color-light-contrast-rgb: 26, 45, 40;
-  --ion-color-light-shade: #d0e0d9;
-  --ion-color-light-tint: #eefff8;
+body.theme-midnight { @include theme($midnight); color-scheme: dark; }
 
-  --ion-background-color: #f5fdf9;
-  --ion-background-color-rgb: 245, 253, 249;
-  --ion-text-color: #1a2d28;
-  --ion-text-color-rgb: 26, 45, 40;
-
-  --ion-card-background: rgba(255, 255, 255, 0.82);
-  --ion-item-background: transparent;
-  --ion-toolbar-background: #00b894;
-  --ion-toolbar-color: #ffffff;
-  --ion-tab-bar-background: rgba(255, 255, 255, 0.9);
-  --ion-tab-bar-color: #8eab9f;
-  --ion-tab-bar-color-selected: #00b894;
-
-  --ion-border-color: rgba(0, 184, 148, 0.12);
-  --ion-placeholder-color: #a0bab0;
+@each $name, $pair in $themes {
+  body.theme-#{$name} { @include theme(list.nth($pair, 1)); color-scheme: light; }
+  body.theme-#{$name}.mode-dark { @include theme(list.nth($pair, 2)); color-scheme: dark; }
 }
-
-
-// ══════════════════════════════════════════════════════════════
-// 🌙 DARK MODE OVERRIDES
-// ══════════════════════════════════════════════════════════════
 
 @media (prefers-color-scheme: dark) {
-
-  // 🔮 Aurora — Dark
-  body.theme-aurora {
-    --theme-gradient-subtle: linear-gradient(135deg, rgba(108, 92, 231, 0.15), rgba(162, 155, 254, 0.08));
-
-    --ion-background-color: #0f0e1a;
-    --ion-background-color-rgb: 15, 14, 26;
-    --ion-text-color: #e0dff0;
-    --ion-text-color-rgb: 224, 223, 240;
-
-    --ion-card-background: rgba(30, 28, 50, 0.7);
-    --ion-item-background: transparent;
-    --ion-toolbar-background: #161428;
-    --ion-toolbar-color: #a29bfe;
-    --ion-tab-bar-background: rgba(15, 14, 26, 0.95);
-    --ion-tab-bar-color: #6b6890;
-    --ion-tab-bar-color-selected: #a29bfe;
-
-    --ion-border-color: rgba(108, 92, 231, 0.18);
-    --ion-placeholder-color: #5a5878;
-
-    --ion-color-light: #1e1c32;
-    --ion-color-light-rgb: 30, 28, 50;
-    --ion-color-light-contrast: #e0dff0;
-    --ion-color-light-contrast-rgb: 224, 223, 240;
-    --ion-color-light-shade: #1a182c;
-    --ion-color-light-tint: #242238;
-
-    --ion-color-medium: #6b6890;
-    --ion-color-medium-rgb: 107, 104, 144;
+  @each $name, $pair in $themes {
+    body.theme-#{$name}:not(.mode-light) { @include theme(list.nth($pair, 2)); color-scheme: dark; }
   }
-
-  // 🔥 Ember — Dark
-  body.theme-ember {
-    --theme-gradient-subtle: linear-gradient(135deg, rgba(225, 112, 85, 0.15), rgba(250, 177, 160, 0.08));
-
-    --ion-background-color: #1a0f0c;
-    --ion-background-color-rgb: 26, 15, 12;
-    --ion-text-color: #f0ddd8;
-    --ion-text-color-rgb: 240, 221, 216;
-
-    --ion-card-background: rgba(48, 28, 22, 0.7);
-    --ion-item-background: transparent;
-    --ion-toolbar-background: #241814;
-    --ion-toolbar-color: #fab1a0;
-    --ion-tab-bar-background: rgba(26, 15, 12, 0.95);
-    --ion-tab-bar-color: #8a6e64;
-    --ion-tab-bar-color-selected: #fab1a0;
-
-    --ion-border-color: rgba(225, 112, 85, 0.18);
-    --ion-placeholder-color: #6b524a;
-
-    --ion-color-light: #301c16;
-    --ion-color-light-rgb: 48, 28, 22;
-    --ion-color-light-contrast: #f0ddd8;
-    --ion-color-light-contrast-rgb: 240, 221, 216;
-    --ion-color-light-shade: #2a1812;
-    --ion-color-light-tint: #36221c;
-
-    --ion-color-medium: #8a6e64;
-    --ion-color-medium-rgb: 138, 110, 100;
-  }
-
-  // 🌑 Midnight — already dark, minor tweaks
-  body.theme-midnight {
-    --theme-gradient-subtle: linear-gradient(135deg, rgba(9, 132, 227, 0.12), rgba(116, 185, 255, 0.06));
-  }
-
-  // 🪸 Coral — Dark
-  body.theme-coral {
-    --theme-gradient-subtle: linear-gradient(135deg, rgba(253, 121, 168, 0.15), rgba(232, 67, 147, 0.08));
-
-    --ion-background-color: #1a0e14;
-    --ion-background-color-rgb: 26, 14, 20;
-    --ion-text-color: #f0dde6;
-    --ion-text-color-rgb: 240, 221, 230;
-
-    --ion-card-background: rgba(48, 22, 34, 0.7);
-    --ion-item-background: transparent;
-    --ion-toolbar-background: #241420;
-    --ion-toolbar-color: #fd79a8;
-    --ion-tab-bar-background: rgba(26, 14, 20, 0.95);
-    --ion-tab-bar-color: #8a6474;
-    --ion-tab-bar-color-selected: #fd79a8;
-
-    --ion-border-color: rgba(232, 67, 147, 0.18);
-    --ion-placeholder-color: #6b4a58;
-
-    --ion-color-light: #301622;
-    --ion-color-light-rgb: 48, 22, 34;
-    --ion-color-light-contrast: #f0dde6;
-    --ion-color-light-contrast-rgb: 240, 221, 230;
-    --ion-color-light-shade: #2a121e;
-    --ion-color-light-tint: #361c28;
-
-    --ion-color-medium: #8a6474;
-    --ion-color-medium-rgb: 138, 100, 116;
-  }
-
-  // 💚 Neon Mint — Dark
-  body.theme-mint {
-    --theme-gradient-subtle: linear-gradient(135deg, rgba(0, 184, 148, 0.15), rgba(85, 239, 196, 0.08));
-
-    --ion-background-color: #0c1a16;
-    --ion-background-color-rgb: 12, 26, 22;
-    --ion-text-color: #d8f0e8;
-    --ion-text-color-rgb: 216, 240, 232;
-
-    --ion-card-background: rgba(22, 48, 38, 0.7);
-    --ion-item-background: transparent;
-    --ion-toolbar-background: #122420;
-    --ion-toolbar-color: #55efc4;
-    --ion-tab-bar-background: rgba(12, 26, 22, 0.95);
-    --ion-tab-bar-color: #648a7c;
-    --ion-tab-bar-color-selected: #55efc4;
-
-    --ion-border-color: rgba(0, 184, 148, 0.18);
-    --ion-placeholder-color: #4a6b60;
-
-    --ion-color-light: #163026;
-    --ion-color-light-rgb: 22, 48, 38;
-    --ion-color-light-contrast: #d8f0e8;
-    --ion-color-light-contrast-rgb: 216, 240, 232;
-    --ion-color-light-shade: #122a22;
-    --ion-color-light-tint: #1c362c;
-
-    --ion-color-medium: #648a7c;
-    --ion-color-medium-rgb: 100, 138, 124;
-  }
-
 }
 
+// Ionic custom colours for macros: <ion-chip color="protein">, <ion-icon color="fat"> …
+@each $macro in (protein, carbs, fat, fiber) {
+  .ion-color-#{$macro} {
+    --ion-color-base: var(--ion-color-#{$macro});
+    --ion-color-base-rgb: var(--ion-color-#{$macro}-rgb);
+    --ion-color-contrast: var(--ion-color-#{$macro}-contrast);
+    --ion-color-contrast-rgb: var(--ion-color-#{$macro}-contrast-rgb);
+    --ion-color-shade: var(--ion-color-#{$macro}-shade);
+    --ion-color-tint: var(--ion-color-#{$macro}-tint);
+  }
+}

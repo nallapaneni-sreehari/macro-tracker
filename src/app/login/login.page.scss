@@ -1,5 +1,5 @@
 ion-content.login-content {
-  --background: var(--ion-background-color, #0f0e1a);
+  --background: var(--ion-background-color);
 }
 
 .login-wrap {
@@ -29,37 +29,33 @@ ion-content.login-content {
   width: 80px;
   height: 80px;
   border-radius: 20px;
-  box-shadow: 0 8px 32px rgba(108, 92, 231, 0.4);
+  box-shadow: 0 8px 32px var(--theme-glow);
 }
 
 .brand-name {
-  font-size: 28px;
-  font-weight: 900;
+  font-size: 32px;
+  font-weight: 800;
   letter-spacing: -0.5px;
   margin: 0;
-  color: var(--ion-text-color, #e2e0ff);
+  color: var(--ion-text-color);
 }
 
 .brand-accent {
-  color: var(--ion-color-primary, #6c5ce7);
+  color: var(--ion-color-primary);
 }
 
 .brand-tagline {
   font-size: 13px;
-  color: var(--ion-color-medium, rgba(226,224,255,0.5));
+  color: var(--ion-color-medium);
   margin: 0;
 }
 
-/* ── Card ── */
+/* ── Card (UI kit .card) ── */
 .login-card {
   width: 100%;
   max-width: 400px;
-  background: var(--ion-card-background, rgba(26, 25, 40, 0.9));
-  border: 1px solid rgba(108, 92, 231, 0.2);
-  border-radius: 24px;
-  padding: 28px 24px;
-  backdrop-filter: blur(20px);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+  padding: 24px 20px;
+  border-radius: 20px;
 }
 
 /* ── Step panes ── */
@@ -80,79 +76,47 @@ ion-content.login-content {
 }
 
 .step-title {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 800;
   margin: 0;
-  color: var(--ion-text-color, #e2e0ff);
+  color: var(--ion-text-color);
 }
 
 .step-subtitle {
   font-size: 14px;
   line-height: 1.5;
-  color: var(--ion-color-medium, rgba(226,224,255,0.55));
+  color: var(--ion-color-medium);
   margin: 0;
 }
 
 .email-highlight {
-  color: var(--ion-color-primary-tint, #a29bfe);
+  color: var(--ion-text-color);
   font-weight: 700;
   word-break: break-all;
 }
 
-/* ── Field ── */
-.field-group {
-  margin-top: 4px;
+/* ── Field (UI kit .search-box) ── */
+.field-group { margin-top: 4px; }
+
+.search-box {
+  height: 52px;
+
+  ion-icon { color: var(--ion-color-primary); }
 }
 
-.field-item {
-  --background: rgba(255, 255, 255, 0.05);
-  --border-radius: 14px;
-  --padding-start: 14px;
-  --inner-padding-end: 14px;
-  border: 1px solid rgba(108, 92, 231, 0.22);
-  border-radius: 14px;
-  transition: border-color 0.2s;
-
-  &:focus-within {
-    border-color: var(--ion-color-primary, #6c5ce7);
-  }
-}
-
-.field-icon {
-  color: var(--ion-color-primary-tint, #a29bfe);
-  font-size: 18px;
-  margin-right: 10px;
-}
-
-.field-input {
-  --color: var(--ion-text-color, #e2e0ff);
-  --placeholder-color: var(--ion-placeholder-color, rgba(226, 224, 255, 0.3));
-  font-size: 15px;
-}
-
-.otp-input {
+.otp input {
   font-size: 22px;
   font-weight: 700;
   letter-spacing: 6px;
-  --placeholder-color: var(--ion-placeholder-color, rgba(226, 224, 255, 0.2));
 }
 
 /* ── Buttons ── */
-.primary-btn {
-  --background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
-  --background-activated: #4834d4;
-  --border-radius: 14px;
-  --color: #ffffff;
-  --box-shadow: 0 6px 20px rgba(108, 92, 231, 0.4);
-  height: 52px;
-  font-size: 15px;
-  font-weight: 700;
-  margin-top: 4px;
-}
+.btn { height: 50px; font-size: 15px; }
 
 .btn-spinner {
   width: 20px;
   height: 20px;
+  --color: #fff;
   color: #fff;
 }
 
@@ -163,13 +127,20 @@ ion-content.login-content {
 }
 
 .link-btn {
-  --color: var(--ion-color-medium, rgba(226,224,255,0.5));
-  font-size: 13px;
-  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--ion-color-primary);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
 
-  ion-icon {
-    font-size: 14px;
-  }
+  ion-icon { font-size: 15px; }
+  &:disabled { opacity: 0.45; }
 }
 
 /* ── Footer ── */
@@ -177,14 +148,14 @@ ion-content.login-content {
   font-size: 12px;
   text-align: center;
   line-height: 1.6;
-  color: var(--ion-color-medium, rgba(226,224,255,0.35));
+  color: var(--ion-color-medium);
   margin: 0;
 }
 
 .privacy-notice {
   font-size: 11px;
   text-align: center;
-  color: var(--ion-color-medium, rgba(226,224,255,0.25));
+  color: var(--ion-color-medium);
   margin: 8px 0 0;
 
   .privacy-link {

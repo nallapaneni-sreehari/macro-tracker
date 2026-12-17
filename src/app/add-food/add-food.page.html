@@ -1,214 +1,209 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-button (click)="cancel()">
-        <ion-icon name="close" slot="icon-only"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-title>{{ isEditing ? 'Edit Food' : 'Add Food' }}</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="save()" [disabled]="!name.trim()">
-        <strong>Save</strong>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+<ion-content class="ui-page">
+  <div class="page">
+    <header class="page-head">
+      <div class="tt">
+        <button type="button" class="page-back" (click)="cancel()">
+          <ion-icon name="chevron-back"></ion-icon>{{ mealName || 'Meal' }}
+        </button>
+        <h1 class="page-title">{{ isEditing ? 'Edit food' : 'Add food' }}</h1>
+        <div class="page-sub" *ngIf="mealName">{{ isEditing ? 'in' : 'to' }} {{ mealName }}</div>
+      </div>
+    </header>
 
-<ion-content [fullscreen]="true">
-  <!-- Segment Toggle -->
-  <ion-segment [(ngModel)]="segment" *ngIf="!isEditing">
-    <ion-segment-button value="search">
-      <ion-label>Search</ion-label>
-    </ion-segment-button>
-    <ion-segment-button value="ai">
-      <ion-label>AI Recipe</ion-label>
-    </ion-segment-button>
-    <ion-segment-button value="manual">
-      <ion-label>Manual</ion-label>
-    </ion-segment-button>
-  </ion-segment>
-
-  <!-- Search Section -->
-  <div *ngIf="segment === 'search'" class="search-section">
-    <ion-searchbar
-      [(ngModel)]="searchQuery"
-      placeholder="Search foods (e.g. chicken breast)"
-      (ionInput)="onSearch()"
-      debounce="500">
-    </ion-searchbar>
-
-    <ion-spinner *ngIf="isSearching" class="search-spinner"></ion-spinner>
-
-    <ion-list *ngIf="searchResults.length > 0">
-      <ion-item *ngFor="let result of searchResults" [button]="true" (click)="selectResult(result)">
-        <ion-label>
-          <h3>{{ result.description }}</h3>
-          <p *ngIf="result.brandName">{{ result.brandName }}</p>
-          <p>{{ result.macros.calories }} cal · P:{{ result.macros.protein }}g C:{{ result.macros.carbs }}g F:{{ result.macros.fat }}g</p>
-        </ion-label>
-        <ion-icon name="add-circle-outline" slot="end" color="primary"></ion-icon>
-      </ion-item>
-    </ion-list>
-
-    <div class="empty-search" *ngIf="!isSearching && searchResults.length === 0 && searchQuery.length >= 2">
-      <p>No results found. Try a different search or enter manually.</p>
+    <div class="segmented tabs" *ngIf="!isEditing" role="tablist">
+      <button type="button" role="tab" [attr.aria-selected]="segment === 'search'" [class.on]="segment === 'search'" (click)="segment = 'search'">
+        <ion-icon name="search"></ion-icon>Search
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="segment === 'ai'" [class.on]="segment === 'ai'" (click)="segment = 'ai'">
+        <ion-icon name="sparkles"></ion-icon>Describe
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="segment === 'manual'" [class.on]="segment === 'manual'" (click)="segment = 'manual'">
+        <ion-icon name="create-outline"></ion-icon>Manual
+      </button>
     </div>
-  </div>
 
-  <!-- Manual / Edit Section -->
-  <div *ngIf="segment === 'manual'" class="manual-section">
-    <div *ngIf="autoFetched" class="auto-badge">
-      <ion-chip color="success">
+    <!-- ── Search ── -->
+    <ng-container *ngIf="segment === 'search'">
+      <label class="search-box">
+        <ion-icon name="search"></ion-icon>
+        <input
+          type="search"
+          [(ngModel)]="searchQuery"
+          (ngModelChange)="onSearchInput()"
+          placeholder="Search foods, e.g. paneer"
+          aria-label="Search foods"
+          autocomplete="off"
+          enterkeyhint="search" />
+        <button type="button" class="clear" *ngIf="searchQuery" (click)="clearSearch()" aria-label="Clear search">
+          <ion-icon name="close-circle"></ion-icon>
+        </button>
+      </label>
+
+      <ng-container *ngIf="isSearching">
+        <div class="skeleton result-skel" *ngFor="let s of [1, 2, 3]"></div>
+      </ng-container>
+
+      <ng-container *ngIf="!isSearching && searchResults.length > 0">
+        <h3 class="caption">Results</h3>
+        <div class="group">
+          <button type="button" class="row plain" *ngFor="let result of searchResults" (click)="selectResult(result)">
+            <span class="rl">
+              {{ result.description }}
+              <small>{{ result.brandName ? result.brandName + ' · ' : '' }}{{ result.servingSize || 100 }} {{ result.servingSizeUnit || 'g' }} · P {{ result.macros.protein }} g · C {{ result.macros.carbs }} g · F {{ result.macros.fat }} g</small>
+            </span>
+            <span class="rv">{{ result.macros.calories | number: '1.0-0' }}<small>kcal</small></span>
+            <span class="mini" aria-hidden="true"><ion-icon name="add"></ion-icon></span>
+          </button>
+        </div>
+      </ng-container>
+
+      <div class="empty" *ngIf="!isSearching && searchResults.length === 0 && searchQuery.trim().length >= 2">
+        <span class="empty-icon"><ion-icon name="search-outline"></ion-icon></span>
+        <h3>No matches for "{{ searchQuery.trim() }}"</h3>
+        <p>Try another name, or let AI work it out from a description.</p>
+      </div>
+
+      <div class="group shortcut">
+        <button type="button" class="row" (click)="segment = 'ai'">
+          <span class="ri"><ion-icon name="sparkles"></ion-icon></span>
+          <span class="rl">Can't find it?<small>Describe it and AI fills in the macros</small></span>
+          <ion-icon class="chev" name="chevron-forward"></ion-icon>
+        </button>
+        <button type="button" class="row" (click)="segment = 'manual'">
+          <span class="ri"><ion-icon name="create-outline"></ion-icon></span>
+          <span class="rl">Enter it by hand<small>Type the numbers from a label</small></span>
+          <ion-icon class="chev" name="chevron-forward"></ion-icon>
+        </button>
+      </div>
+    </ng-container>
+
+    <!-- ── Manual / edit ── -->
+    <ng-container *ngIf="segment === 'manual'">
+      <div class="notice fetched" *ngIf="autoFetched">
         <ion-icon name="cloud-done-outline"></ion-icon>
-        <ion-label>Auto-fetched — edit values below if needed</ion-label>
-      </ion-chip>
-    </div>
+        <span>Filled in from the food database. Check the serving and adjust if needed.</span>
+      </div>
 
-    <ion-list>
-      <ion-item>
-        <ion-input label="Food name" labelPlacement="stacked" [(ngModel)]="name" placeholder="e.g. Chicken Breast"></ion-input>
-      </ion-item>
+      <h3 class="caption">Food</h3>
+      <div class="group">
+        <label class="field">
+          <span>Name</span>
+          <input type="text" [(ngModel)]="name" placeholder="e.g. Chicken breast" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Serving</span>
+          <input type="number" inputmode="decimal" [(ngModel)]="servingSize" placeholder="100" min="0" />
+        </label>
+        <label class="field">
+          <span>Unit</span>
+          <select [(ngModel)]="servingUnit">
+            <option *ngFor="let u of units" [value]="u.value">{{ u.label }}</option>
+          </select>
+          <ion-icon class="chev" name="chevron-expand"></ion-icon>
+        </label>
+      </div>
 
-      <ion-item-group>
-        <ion-item-divider>
-          <ion-label>Serving</ion-label>
-        </ion-item-divider>
-        <ion-item>
-          <ion-input label="Size" labelPlacement="stacked" type="number" [(ngModel)]="servingSize" placeholder="100"></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-select label="Unit" labelPlacement="stacked" [(ngModel)]="servingUnit" interface="popover">
-            <ion-select-option value="g">grams (g)</ion-select-option>
-            <ion-select-option value="ml">milliliters (ml)</ion-select-option>
-            <ion-select-option value="oz">ounces (oz)</ion-select-option>
-            <ion-select-option value="cup">cups</ion-select-option>
-            <ion-select-option value="tbsp">tablespoon</ion-select-option>
-            <ion-select-option value="tsp">teaspoon</ion-select-option>
-            <ion-select-option value="piece">piece</ion-select-option>
-            <ion-select-option value="serving">serving</ion-select-option>
-          </ion-select>
-        </ion-item>
-      </ion-item-group>
+      <h3 class="caption">Macros</h3>
+      <div class="group">
+        <label class="field">
+          <span>Calories</span>
+          <input type="number" inputmode="decimal" [(ngModel)]="calories" placeholder="0" min="0" />
+          <span class="unit">kcal</span>
+        </label>
+        <label class="field m-protein">
+          <span><i class="dot"></i>Protein</span>
+          <input type="number" inputmode="decimal" [(ngModel)]="protein" placeholder="0" min="0" />
+          <span class="unit">g</span>
+        </label>
+        <label class="field m-carbs">
+          <span><i class="dot"></i>Carbs</span>
+          <input type="number" inputmode="decimal" [(ngModel)]="carbs" placeholder="0" min="0" />
+          <span class="unit">g</span>
+        </label>
+        <label class="field m-fat">
+          <span><i class="dot"></i>Fat</span>
+          <input type="number" inputmode="decimal" [(ngModel)]="fat" placeholder="0" min="0" />
+          <span class="unit">g</span>
+        </label>
+      </div>
 
-      <ion-item-group>
-        <ion-item-divider>
-          <ion-label>Macros</ion-label>
-        </ion-item-divider>
-        <ion-item>
-          <ion-input label="Calories" labelPlacement="stacked" type="number" [(ngModel)]="calories" placeholder="0"></ion-input>
-          <ion-note slot="end">kcal</ion-note>
-        </ion-item>
-        <ion-item>
-          <ion-input label="Protein" labelPlacement="stacked" type="number" [(ngModel)]="protein" placeholder="0"></ion-input>
-          <ion-note slot="end">g</ion-note>
-        </ion-item>
-        <ion-item>
-          <ion-input label="Carbohydrates" labelPlacement="stacked" type="number" [(ngModel)]="carbs" placeholder="0"></ion-input>
-          <ion-note slot="end">g</ion-note>
-        </ion-item>
-        <ion-item>
-          <ion-input label="Fat" labelPlacement="stacked" type="number" [(ngModel)]="fat" placeholder="0"></ion-input>
-          <ion-note slot="end">g</ion-note>
-        </ion-item>
-      </ion-item-group>
+      <h3 class="caption">More <span class="opt">Optional</span></h3>
+      <div class="group">
+        <label class="field m-fiber">
+          <span><i class="dot"></i>Fiber</span>
+          <input type="number" inputmode="decimal" [(ngModel)]="fiber" placeholder="0" min="0" />
+          <span class="unit">g</span>
+        </label>
+        <label class="field">
+          <span>Sugar</span>
+          <input type="number" inputmode="decimal" [(ngModel)]="sugar" placeholder="0" min="0" />
+          <span class="unit">g</span>
+        </label>
+        <label class="field">
+          <span>Sodium</span>
+          <input type="number" inputmode="decimal" [(ngModel)]="sodium" placeholder="0" min="0" />
+          <span class="unit">mg</span>
+        </label>
+      </div>
 
-      <ion-item-group>
-        <ion-item-divider>
-          <ion-label>Additional (optional)</ion-label>
-        </ion-item-divider>
-        <ion-item>
-          <ion-input label="Fiber" labelPlacement="stacked" type="number" [(ngModel)]="fiber" placeholder="0"></ion-input>
-          <ion-note slot="end">g</ion-note>
-        </ion-item>
-        <ion-item>
-          <ion-input label="Sugar" labelPlacement="stacked" type="number" [(ngModel)]="sugar" placeholder="0"></ion-input>
-          <ion-note slot="end">g</ion-note>
-        </ion-item>
-        <ion-item>
-          <ion-input label="Sodium" labelPlacement="stacked" type="number" [(ngModel)]="sodium" placeholder="0"></ion-input>
-          <ion-note slot="end">mg</ion-note>
-        </ion-item>
-      </ion-item-group>
-    </ion-list>
+      <button type="button" class="btn save" (click)="save()" [disabled]="!name.trim()">
+        <ion-icon name="checkmark"></ion-icon>{{ isEditing ? 'Save changes' : 'Add to ' + (mealName || 'meal') }}
+      </button>
+    </ng-container>
 
-    <div class="save-area">
-      <ion-button expand="block" (click)="save()" [disabled]="!name.trim()">
-        {{ isEditing ? 'Update Item' : 'Add to Meal' }}
-      </ion-button>
-    </div>
-  </div>
+    <!-- ── Describe (AI) ── -->
+    <ng-container *ngIf="segment === 'ai'">
+      <h3 class="caption">Describe what you ate</h3>
+      <textarea
+        class="textarea"
+        [(ngModel)]="recipeText"
+        rows="4"
+        placeholder="e.g. 2 rotis, 1 bowl dal tadka, 100 g paneer, 10 ml oil"
+        aria-label="Describe what you ate"></textarea>
+      <p class="hint">Quantities help: grams, bowls, pieces or cups all work.</p>
 
-  <!-- AI Recipe Section -->
-  <div *ngIf="segment === 'ai'" class="ai-section">
-    <div class="ai-input-area">
-      <ion-item>
-        <ion-textarea
-          label="Describe your meal"
-          labelPlacement="stacked"
-          [(ngModel)]="recipeText"
-          placeholder="e.g. 1 whole egg, 100g paneer, 2 egg whites, 10ml oil"
-          rows="3"
-          autoGrow="true">
-        </ion-textarea>
-      </ion-item>
-      <ion-button expand="block" (click)="parseRecipe()" [disabled]="!recipeText.trim() || isParsing">
-        <ion-icon name="sparkles-outline" slot="start"></ion-icon>
-        {{ isParsing ? 'Analyzing...' : 'Analyze with AI' }}
-      </ion-button>
-    </div>
+      <button type="button" class="btn" (click)="parseRecipe()" [disabled]="!recipeText.trim() || isParsing">
+        <ion-spinner *ngIf="isParsing" name="crescent"></ion-spinner>
+        <ion-icon *ngIf="!isParsing" name="sparkles"></ion-icon>
+        {{ isParsing ? 'Working it out…' : 'Get macros' }}
+      </button>
 
-    <ion-spinner *ngIf="isParsing" class="ai-spinner"></ion-spinner>
-
-    <div *ngIf="aiError" class="ai-error">
-      <ion-chip color="danger">
+      <div class="notice warn ai-error" *ngIf="aiError" role="alert">
         <ion-icon name="alert-circle-outline"></ion-icon>
-        <ion-label>{{ aiError }}</ion-label>
-      </ion-chip>
-    </div>
-
-    <div *ngIf="aiItems.length > 0" class="ai-results">
-      <div class="ai-summary">
-        <ion-chip color="primary">
-          <ion-icon name="flame-outline"></ion-icon>
-          <ion-label>{{ aiTotalCalories() | number:'1.0-0' }} cal</ion-label>
-        </ion-chip>
-        <ion-chip color="success">
-          <ion-label>P: {{ aiTotalProtein() | number:'1.0-1' }}g</ion-label>
-        </ion-chip>
-        <ion-chip color="warning">
-          <ion-label>C: {{ aiTotalCarbs() | number:'1.0-1' }}g</ion-label>
-        </ion-chip>
-        <ion-chip color="tertiary">
-          <ion-label>F: {{ aiTotalFat() | number:'1.0-1' }}g</ion-label>
-        </ion-chip>
+        <span>{{ aiError }}</span>
       </div>
 
-      <ion-list>
-        <ion-item-sliding *ngFor="let item of aiItems; let i = index">
-          <ion-item>
-            <ion-icon name="nutrition-outline" slot="start" color="primary"></ion-icon>
-            <ion-label>
-              <h3>{{ item.name }}</h3>
-              <p>{{ item.servingSize }}{{ item.servingUnit }} · {{ item.calories }} cal · P:{{ item.protein }}g C:{{ item.carbs }}g F:{{ item.fat }}g</p>
-            </ion-label>
-            <ion-button fill="clear" slot="end" (click)="editAiItem(item)" title="Edit">
-              <ion-icon name="create-outline" slot="icon-only" color="primary"></ion-icon>
-            </ion-button>
-          </ion-item>
-          <ion-item-options side="end">
-            <ion-item-option color="danger" (click)="removeAiItem(i)">
-              <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-            </ion-item-option>
-          </ion-item-options>
-        </ion-item-sliding>
-      </ion-list>
+      <ng-container *ngIf="aiItems.length > 0">
+        <h3 class="caption">Found {{ aiItems.length }} {{ aiItems.length === 1 ? 'item' : 'items' }}</h3>
+        <div class="card ai-total">
+          <div class="t-kcal"><b>{{ aiTotalCalories() | number: '1.0-0' }}</b> kcal</div>
+          <div class="t-macros">
+            <span class="m-protein"><i></i>P {{ aiTotalProtein() | number: '1.0-1' }} g</span>
+            <span class="m-carbs"><i></i>C {{ aiTotalCarbs() | number: '1.0-1' }} g</span>
+            <span class="m-fat"><i></i>F {{ aiTotalFat() | number: '1.0-1' }} g</span>
+          </div>
+        </div>
 
-      <div class="ai-actions">
-        <ion-button expand="block" (click)="acceptAllAiItems()">
-          <ion-icon name="checkmark-done-outline" slot="start"></ion-icon>
-          Add All Items to Meal
-        </ion-button>
-      </div>
-    </div>
+        <div class="group ai-items">
+          <div class="row plain" *ngFor="let item of aiItems; let i = index">
+            <span class="rl">
+              {{ item.name }}
+              <small>{{ item.servingSize }} {{ item.servingUnit }} · P {{ item.protein }} g · C {{ item.carbs }} g · F {{ item.fat }} g</small>
+            </span>
+            <span class="rv">{{ item.calories | number: '1.0-0' }}<small>kcal</small></span>
+            <button type="button" class="icon-btn sm ghost" [attr.aria-label]="'Edit ' + item.name" (click)="editAiItem(item)">
+              <ion-icon name="create-outline"></ion-icon>
+            </button>
+            <button type="button" class="icon-btn sm ghost" [attr.aria-label]="'Remove ' + item.name" (click)="removeAiItem(i)">
+              <ion-icon name="close"></ion-icon>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="btn add-all" (click)="acceptAllAiItems()">
+          <ion-icon name="checkmark-done"></ion-icon>Add {{ aiItems.length === 1 ? 'it' : 'all ' + aiItems.length }} to {{ mealName || 'meal' }}
+        </button>
+      </ng-container>
+    </ng-container>
   </div>
 </ion-content>

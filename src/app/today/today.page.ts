@@ -1,20 +1,23 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { AlertController, LoadingController, ModalController } from '@ionic/angular';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { MealService } from '../services/meal.service';
 import { AstraPage } from '../astra/astra.page';
+import { AddMealSheetComponent, AddMealChoice } from '../components/add-meal-sheet/add-meal-sheet.component';
+import { ToastService } from '../services/toast.service';
+import { SettingsService } from '../services/settings.service';
 import {
   DailyLog,
   Meal,
   MacroGoals,
   Macros,
-  MealTemplate,
   MEAL_ICONS,
   calculateDailyMacros,
   calculateMealMacros,
   getTodayKey,
+  toDateKey,
 } from '../models/nutrition.model';
 
 @Component({
@@ -30,6 +33,8 @@ export class TodayPage implements OnInit, OnDestroy {
   selectedDate: string = getTodayKey();
   todayKey: string = getTodayKey();
   mealIcons = MEAL_ICONS;
+  waterGoal = 3;
+  loaded = false;
 
   private subs: Subscription[] = [];
   private waterUpdate$ = new Subject<{ date: string; liters: number }>();
@@ -40,7 +45,10 @@ export class TodayPage implements OnInit, OnDestroy {
     private alertCtrl: AlertController,
     private loadingCtrl: LoadingController,
     private modalCtrl: ModalController,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute,
+    private toastService: ToastService,
+    private settingsService: SettingsService
   ) {}
 
   ngOnInit(): void {
@@ -52,6 +60,7 @@ export class TodayPage implements OnInit, OnDestroy {
         }
       }),
       this.mealService.goals$.subscribe((g) => (this.goals = g)),
+      this.settingsService.settings$.subscribe((st) => (this.waterGoal = st.waterGoal || 3)),
       this.waterUpdate$.pipe(debounceTime(800)).subscribe(({ date, liters }) => {
         this.mealService.updateWater(date, liters);
       })
@@ -71,10 +80,18 @@ export class TodayPage implements OnInit, OnDestroy {
   }
 
   async ionViewWillEnter(): Promise<void> {
+    // History can open a specific day: /tabs/today?date=YYYY-MM-DD
+    const date = this.route.snapshot.queryParamMap.get('date');
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      this.selectedDate = date;
+      this.todayKey = getTodayKey();
+      this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    }
     const loading = await this.loadingCtrl.create({ message: 'Loading...', duration: 5000 });
     await loading.present();
     await this.mealService.loadDay(this.selectedDate);
     await loading.dismiss();
+    this.loaded = true;
   }
 
   get isToday(): boolean {
@@ -86,6 +103,62 @@ export class TodayPage implements OnInit, OnDestroy {
     return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short' });
   }
 
+
+  private get selectedDateObj(): Date {
+    const [y, m, d] = this.selectedDate.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  /** Page title: Today, Yesterday, or the weekday. */
+  get dayTitle(): string {
+    if (this.isToday) return 'Today';
+    const y = new Date();
+    y.setDate(y.getDate() - 1);
+    if (this.selectedDate === toDateKey(y)) return 'Yesterday';
+    return this.selectedDateObj.toLocaleDateString('en-US', { weekday: 'long' });
+  }
+
+  /** Subtitle under the title, e.g. "Thursday, 17 December". */
+  get dateLabel(): string {
+    const d = this.selectedDateObj;
+    const opts: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
+    if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+    return d.toLocaleDateString('en-GB', opts);
+  }
+
+  get caloriePct(): number {
+    return this.macroPercent(this.dailyMacros.calories, this.goals.calories);
+  }
+
+  /** Short status for the hero pill. */
+  get statusLabel(): string {
+    if (this.caloriesOver) return 'Over goal';
+    if (this.dailyMacros.calories === 0) return this.isToday ? 'Fresh start' : 'Nothing logged';
+    if (this.caloriePct >= 90) return 'On target';
+    return this.isToday ? 'On track' : 'Under goal';
+  }
+
+  get caloriesOverBy(): number {
+    return Math.max(0, this.dailyMacros.calories - this.goals.calories);
+  }
+
+  /** "Idli, Sambar, Filter coffee" or "Nothing yet". */
+  mealSummary(meal: Meal): string {
+    if (!meal.items.length) return 'Nothing yet';
+    return meal.items.map((i) => i.name).join(', ');
+  }
+
+  get waterPct(): number {
+    if (!this.log || !this.waterGoal) return 0;
+    return Math.min(100, Math.round((this.log.waterIntake / this.waterGoal) * 100));
+  }
+
+  goToday(): void {
+    this.selectedDate = getTodayKey();
+    this.todayKey = this.selectedDate;
+    this.onDateChange();
+  }
+
   async onDateChange(): Promise<void> {
     const loading = await this.loadingCtrl.create({ message: 'Loading...', duration: 5000 });
     await loading.present();
@@ -94,9 +167,9 @@ export class TodayPage implements OnInit, OnDestroy {
   }
 
   goDay(offset: number): void {
-    const d = new Date(this.selectedDate);
+    const d = new Date(this.selectedDate + 'T00:00:00');
     d.setDate(d.getDate() + offset);
-    this.selectedDate = d.toISOString().split('T')[0];
+    this.selectedDate = toDateKey(d);
     this.todayKey = getTodayKey();
     this.onDateChange();
   }
@@ -132,101 +205,47 @@ export class TodayPage implements OnInit, OnDestroy {
   }
 
   async addMeal(): Promise<void> {
-    const mealNames = Object.keys(MEAL_ICONS);
-    const alert = await this.alertCtrl.create({
-      header: 'Add Meal',
-      inputs: mealNames.map((name) => ({
-        type: 'radio' as const,
-        label: name,
-        value: name,
-      })),
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'From Template',
-          handler: () => {
-            this.addFromTemplate();
-            return true;
-          },
-        },
-        {
-          text: 'Custom Name',
-          handler: () => {
-            this.addCustomMeal();
-            return true;
-          },
-        },
-        {
-          text: 'Add',
-          handler: (value: string) => {
-            if (value) {
-              const icon = MEAL_ICONS[value] || 'restaurant-outline';
-              this.mealService.addMeal(this.selectedDate, value, icon);
-            }
-          },
-        },
-      ],
-    });
-    await alert.present();
-  }
-
-  async addFromTemplate(): Promise<void> {
+    // Capture the day now so the meal lands on the day the sheet was opened for.
+    const date = this.selectedDate;
     const templates = await this.mealService.getTemplates();
-    if (templates.length === 0) {
-      const alert = await this.alertCtrl.create({
-        header: 'No Templates',
-        message: 'You haven\'t saved any meal templates yet. Open a meal and tap "Save as Template" to create one.',
-        buttons: ['OK'],
-      });
-      await alert.present();
-      return;
-    }
-
-    const alert = await this.alertCtrl.create({
-      header: 'Choose Template',
-      inputs: templates.map((t) => ({
-        type: 'radio' as const,
-        label: `${t.name} (${t.items.length} item${t.items.length !== 1 ? 's' : ''})`,
-        value: t.id,
-      })),
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Add',
-          handler: (templateId: string) => {
-            if (templateId) {
-              const template = templates.find((t) => t.id === templateId);
-              if (template) {
-                this.mealService.applyTemplate(this.selectedDate, template);
-              }
-            }
-          },
-        },
-      ],
+    const modal = await this.modalCtrl.create({
+      component: AddMealSheetComponent,
+      componentProps: {
+        dayLabel: this.isToday ? 'today' : this.formatDayLabel(this.selectedDate),
+        existingMealNames: (this.log?.meals || []).map((m) => m.name),
+        templates,
+      },
+      cssClass: 'add-meal-sheet-modal',
+      breakpoints: [0, 1],
+      initialBreakpoint: 1,
+      handle: true,
     });
-    await alert.present();
+    await modal.present();
+
+    const { data, role } = await modal.onWillDismiss<AddMealChoice>();
+    if (role !== 'add' || !data) return;
+
+    try {
+      if (data.kind === 'template') {
+        await this.mealService.applyTemplate(date, data.template);
+        this.toastService.success(`${data.template.name} added`);
+      } else {
+        await this.mealService.addMeal(date, data.name, data.icon);
+        this.toastService.success(`${data.name} added`);
+      }
+    } catch {
+      this.toastService.error('Could not add the meal. Please try again.');
+    }
   }
 
-  async addCustomMeal(): Promise<void> {
-    const alert = await this.alertCtrl.create({
-      header: 'Custom Meal',
-      inputs: [
-        { name: 'name', type: 'text', placeholder: 'Meal name (e.g. Brunch)' },
-      ],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Add',
-          handler: (data) => {
-            const name = (data.name || '').trim();
-            if (name) {
-              this.mealService.addMeal(this.selectedDate, name, 'restaurant-outline');
-            }
-          },
-        },
-      ],
-    });
-    await alert.present();
+  private formatDayLabel(date: string): string {
+    const [y, m, d] = date.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+
+  addFoodTo(event: Event, meal: Meal): void {
+    event.stopPropagation();
+    this.router.navigate(['/tabs/add-food', this.selectedDate, meal.id]);
   }
 
   openMeal(meal: Meal): void {
@@ -268,22 +287,6 @@ export class TodayPage implements OnInit, OnDestroy {
               this.mealService.renameMeal(this.selectedDate, meal.id, name, meal.icon);
             }
           },
-        },
-      ],
-    });
-    await alert.present();
-  }
-
-  async removeMeal(meal: Meal): Promise<void> {
-    const alert = await this.alertCtrl.create({
-      header: 'Delete Meal',
-      message: `Remove "${meal.name}" and all its items?`,
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Delete',
-          role: 'destructive',
-          handler: () => this.mealService.removeMeal(this.selectedDate, meal.id),
         },
       ],
     });

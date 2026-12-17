@@ -39,6 +39,19 @@ export interface MacroGoals {
   carbs: number;
   fat: number;
   fiber?: number;
+  /** How these goals were built in the Goals plan builder (absent for older/custom goals). */
+  plan?: GoalPlan;
+}
+
+export type GoalObjective = 'lose' | 'maintain' | 'gain' | 'recomp';
+export type GoalPace = 0 | 1 | 2;               // relaxed / steady / fast (lose & gain only)
+export type DietStyle = 'balanced' | 'high-protein' | 'low-carb' | 'keto' | 'endurance';
+
+export interface GoalPlan {
+  objective: GoalObjective;
+  pace: GoalPace;
+  style: DietStyle | null;   // null = recommended split for the objective
+  custom: boolean;           // true once numbers were edited by hand
 }
 
 export interface MealTemplate {
@@ -49,6 +62,8 @@ export interface MealTemplate {
 }
 
 export type ThemeMode = 'aurora' | 'ember' | 'midnight' | 'coral' | 'mint';
+/** Light/dark preference: 'system' follows the phone's setting. */
+export type ColorMode = 'system' | 'light' | 'dark';
 export type WeightUnit = 'kg' | 'lbs';
 export type HeightUnit = 'cm' | 'ft';
 export type Gender = 'male' | 'female' | 'other' | 'prefer-not-to-say';
@@ -69,6 +84,7 @@ export interface UserProfile {
 
 export interface AppSettings {
   theme: ThemeMode;
+  colorMode?: ColorMode;   // optional: settings saved before this existed mean 'system'
   defaultMeals: string[];
   waterGoal: number;       // liters
   showFiber: boolean;
@@ -90,15 +106,16 @@ export const DEFAULT_PROFILE: UserProfile = {
 };
 
 export const THEME_OPTIONS: { id: ThemeMode; name: string; emoji: string; primary: string; secondary: string; bg: string; gradient: string }[] = [
-  { id: 'aurora', name: 'Aurora', emoji: '\uD83D\uDD2E', primary: '#6C5CE7', secondary: '#a29bfe', bg: '#f8f7ff', gradient: 'linear-gradient(135deg, #6C5CE7, #a29bfe)' },
-  { id: 'ember', name: 'Ember', emoji: '\uD83D\uDD25', primary: '#e17055', secondary: '#fab1a0', bg: '#fef9f7', gradient: 'linear-gradient(135deg, #e17055, #fab1a0)' },
-  { id: 'midnight', name: 'Midnight', emoji: '\uD83C\uDF11', primary: '#0984e3', secondary: '#74b9ff', bg: '#0c1a2e', gradient: 'linear-gradient(135deg, #0984e3, #74b9ff)' },
-  { id: 'coral', name: 'Coral', emoji: '\uD83E\uDEB8', primary: '#e84393', secondary: '#fd79a8', bg: '#fef5f8', gradient: 'linear-gradient(135deg, #fd79a8, #e84393)' },
-  { id: 'mint', name: 'Neon Mint', emoji: '\uD83D\uDC9A', primary: '#00b894', secondary: '#55efc4', bg: '#f5fdf9', gradient: 'linear-gradient(135deg, #00b894, #55efc4)' },
+  { id: 'aurora', name: 'Aurora Neon', emoji: '\uD83D\uDD2E', primary: '#7C3AED', secondary: '#06B6D4', bg: '#F5F3FF', gradient: 'linear-gradient(135deg, #7C3AED 0%, #6366F1 55%, #06B6D4 100%)' },
+  { id: 'ember', name: 'Ember Sunset', emoji: '\uD83D\uDD25', primary: '#EA580C', secondary: '#DB2777', bg: '#FFF7ED', gradient: 'linear-gradient(135deg, #F97316 0%, #EF4444 50%, #DB2777 100%)' },
+  { id: 'midnight', name: 'Midnight OLED', emoji: '\uD83C\uDF11', primary: '#0A84FF', secondary: '#64D2FF', bg: '#000000', gradient: 'radial-gradient(circle at 75% 25%, #0A84FF 0%, #0A2A55 45%, #000000 80%)' },
+  { id: 'coral', name: 'Coral Peach', emoji: '\uD83E\uDEB8', primary: '#E8483F', secondary: '#FF9F84', bg: '#FFF5F1', gradient: 'linear-gradient(135deg, #E8483F 0%, #F2675A 55%, #F58A6A 100%)' },
+  { id: 'mint', name: 'Mint Sage', emoji: '\uD83C\uDF3F', primary: '#4F7F6A', secondary: '#A7C4A0', bg: '#F5F4EE', gradient: 'linear-gradient(135deg, #3F6B57 0%, #4F7F6A 50%, #8DAF86 100%)' },
 ];
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'aurora',
+  colorMode: 'system',
   defaultMeals: ['Breakfast', 'Lunch', 'Dinner'],
   waterGoal: 3,
   showFiber: true,
@@ -133,8 +150,14 @@ export function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).substring(2, 9);
 }
 
+/** YYYY-MM-DD in the user's local time zone (toISOString would give the UTC date). */
+export function toDateKey(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 export function getTodayKey(): string {
-  return new Date().toISOString().split('T')[0];
+  return toDateKey(new Date());
 }
 
 export function calculateMealMacros(meal: Meal): Macros {
@@ -168,4 +191,33 @@ export function calculateDailyMacros(log: DailyLog): Macros {
     },
     emptyMacros()
   );
+}
+
+// ── Energy estimates (shared by Settings and Goals) ─────────────────────────
+
+const ACTIVITY_FACTOR: Record<ActivityLevel, number> = {
+  sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, 'very-active': 1.9,
+};
+
+export function profileWeightKg(p: UserProfile): number | null {
+  if (!p.weight) return null;
+  return p.weightUnit === 'lbs' ? p.weight / 2.20462 : p.weight;
+}
+
+export function profileHeightCm(p: UserProfile): number | null {
+  if (!p.height) return null;
+  return p.heightUnit === 'ft' ? p.height * 30.48 : p.height;
+}
+
+/** Basal metabolic rate (Mifflin-St Jeor), or null if age/weight/height are missing. */
+export function estimateBMR(p: UserProfile): number | null {
+  const kg = profileWeightKg(p), cm = profileHeightCm(p);
+  if (!kg || !cm || !p.age) return null;
+  return Math.round(10 * kg + 6.25 * cm - 5 * p.age + (p.gender === 'male' ? 5 : -161));
+}
+
+/** Total daily energy expenditure ("daily burn"), or null if the profile is incomplete. */
+export function estimateTDEE(p: UserProfile): number | null {
+  const bmr = estimateBMR(p);
+  return bmr ? Math.round(bmr * (ACTIVITY_FACTOR[p.activityLevel] || 1.55)) : null;
 }

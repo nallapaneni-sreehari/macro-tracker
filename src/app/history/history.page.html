@@ -1,75 +1,119 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>History</ion-title>
-  </ion-toolbar>
-</ion-header>
+<ion-content class="ui-page">
+  <div class="page">
+    <header class="page-head">
+      <div class="tt">
+        <h1 class="page-title">History</h1>
+        <div class="page-sub">Look back and log meals again</div>
+      </div>
+    </header>
 
-<ion-content [fullscreen]="true">
-  <ion-segment [(ngModel)]="segment">
-    <ion-segment-button value="history">
-      <ion-label>Daily Logs</ion-label>
-    </ion-segment-button>
-    <ion-segment-button value="templates">
-      <ion-label>Templates</ion-label>
-    </ion-segment-button>
-  </ion-segment>
-
-  <!-- History -->
-  <div *ngIf="segment === 'history'">
-    <ion-list *ngIf="dates.length > 0">
-      <ion-item *ngFor="let date of visibleDates">
-        <ion-icon name="calendar-outline" slot="start" [color]="isToday(date) ? 'primary' : 'medium'"></ion-icon>
-        <ion-label>
-          <h2>{{ isToday(date) ? 'Today · ' + getDayName(date) : formatDate(date) }}</h2>
-          <p>{{ getLog(date)?.meals?.length || 0 }} meals · {{ getMacros(date).calories | number:'1.0-0' }} cal</p>
-          <p>P:{{ getMacros(date).protein | number:'1.0-0' }}g C:{{ getMacros(date).carbs | number:'1.0-0' }}g F:{{ getMacros(date).fat | number:'1.0-0' }}g</p>
-        </ion-label>
-        <ion-note slot="end">
-          <span [class]="getMacros(date).calories >= goals.calories ? 'goal-met' : 'goal-under'">
-            {{ getMacros(date).calories >= goals.calories ? '✓ Goal' : (goals.calories - getMacros(date).calories | number:'1.0-0') + ' left' }}
-          </span>
-        </ion-note>
-      </ion-item>
-    </ion-list>
-
-    <ion-infinite-scroll (ionInfinite)="loadMore($event)" threshold="200px">
-      <ion-infinite-scroll-content loadingText="Loading more..."></ion-infinite-scroll-content>
-    </ion-infinite-scroll>
-
-    <div class="empty-state" *ngIf="dates.length === 0">
-      <ion-icon name="time-outline" color="medium"></ion-icon>
-      <p>No history yet. Start logging your meals!</p>
+    <div class="segmented" role="tablist">
+      <button type="button" role="tab" [attr.aria-selected]="tab === 'days'" [class.on]="tab === 'days'" (click)="setTab('days')">Days</button>
+      <button type="button" role="tab" [attr.aria-selected]="tab === 'saved'" [class.on]="tab === 'saved'" (click)="setTab('saved')">
+        Saved meals<span *ngIf="templates.length"> · {{ templates.length }}</span>
+      </button>
     </div>
-  </div>
 
-  <!-- Templates -->
-  <div *ngIf="segment === 'templates'">
-    <ion-list *ngIf="templates.length > 0">
-      <ion-item-sliding *ngFor="let t of templates">
-        <ion-item [button]="true" (click)="applyTemplate(t)">
-          <ion-icon [name]="t.icon" slot="start" color="primary"></ion-icon>
-          <ion-label>
-            <h2>{{ t.name }}</h2>
-            <p>{{ t.items.length }} items</p>
-          </ion-label>
-          <ion-button fill="clear" slot="end">
-            <ion-icon name="add-circle-outline" color="primary"></ion-icon>
-          </ion-button>
-        </ion-item>
-        <ion-item-options side="end">
-          <ion-item-option color="primary" (click)="renameTemplate(t)">
-            <ion-icon name="pencil-outline" slot="icon-only"></ion-icon>
-          </ion-item-option>
-          <ion-item-option color="danger" (click)="deleteTemplate(t)">
-            <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-          </ion-item-option>
-        </ion-item-options>
-      </ion-item-sliding>
-    </ion-list>
+    <!-- ── Days ── -->
+    <ng-container *ngIf="tab === 'days'">
+      <ng-container *ngIf="!loaded">
+        <div class="skeleton" *ngFor="let s of [1, 2, 3, 4]"></div>
+      </ng-container>
 
-    <div class="empty-state" *ngIf="templates.length === 0">
-      <ion-icon name="bookmark-outline" color="medium"></ion-icon>
-      <p>No templates yet. Save a meal as template from the meal detail page.</p>
-    </div>
+      <div class="empty card" *ngIf="loaded && weeks.length === 0">
+        <span class="empty-icon"><ion-icon name="time-outline"></ion-icon></span>
+        <h3>No history yet</h3>
+        <p>Every day you log shows up here, so you can look back and log meals again in one tap.</p>
+        <button type="button" class="btn" (click)="goToToday()"><ion-icon name="add"></ion-icon>Log today's meals</button>
+      </div>
+
+      <section *ngFor="let w of shownWeeks">
+        <h3 class="caption week">
+          {{ w.label }}
+          <span class="sum">{{ w.summary }}</span>
+        </h3>
+
+        <article
+          *ngFor="let d of w.days"
+          class="day"
+          [class.open]="openKey === d.key">
+          <button type="button" class="day-head" [attr.aria-expanded]="openKey === d.key" (click)="toggleDay(d)">
+            <span class="date" [class.today]="isToday(d)">
+              <small>{{ d.date | date: 'EEE' }}</small>
+              <b>{{ d.date | date: 'd' }}</b>
+            </span>
+            <span class="main">
+              <span class="l1">
+                <b>{{ d.totals.calories | number: '1.0-0' }} kcal</b>
+                <span class="pill" [ngClass]="d.status">{{ d.statusText }}</span>
+              </span>
+              <span class="l2">
+                <span class="m protein"><i></i>P {{ d.totals.protein | number: '1.0-0' }}g</span>
+                <span class="m carbs"><i></i>C {{ d.totals.carbs | number: '1.0-0' }}g</span>
+                <span class="m fat"><i></i>F {{ d.totals.fat | number: '1.0-0' }}g</span>
+                <span class="count">{{ d.meals.length }} {{ d.meals.length === 1 ? 'meal' : 'meals' }}</span>
+              </span>
+              <span class="progress"><i [ngClass]="d.status" [style.width.%]="d.progress"></i></span>
+            </span>
+          </button>
+
+          <div class="meals" *ngIf="openKey === d.key">
+            <div class="meal" *ngFor="let m of d.meals">
+              <button type="button" class="meal-open" (click)="openMeal(d, m)">
+                <span class="ri"><ion-icon [name]="m.icon || 'restaurant-outline'"></ion-icon></span>
+                <span class="mt">
+                  <b>{{ m.name }}</b>
+                  <span>{{ mealItems(m) }}</span>
+                </span>
+                <span class="mk">{{ mealKcal(m) | number: '1.0-0' }}</span>
+              </button>
+              <ng-container *ngIf="!isToday(d)">
+                <button type="button" class="mini done" *ngIf="added.has(mealKey(d, m)); else againBtn" disabled>
+                  <ion-icon name="checkmark"></ion-icon>Added
+                </button>
+                <ng-template #againBtn>
+                  <button type="button" class="mini" (click)="logAgain(m, mealKey(d, m))">
+                    <ion-icon name="add"></ion-icon>Log again
+                  </button>
+                </ng-template>
+              </ng-container>
+            </div>
+            <button type="button" class="open-day" *ngIf="!isToday(d)" (click)="openDay(d)">
+              <ion-icon name="open-outline"></ion-icon>Open this day
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <ion-infinite-scroll *ngIf="loaded" [disabled]="!hasMoreWeeks" (ionInfinite)="loadMore($event)" threshold="200px">
+        <ion-infinite-scroll-content></ion-infinite-scroll-content>
+      </ion-infinite-scroll>
+    </ng-container>
+
+    <!-- ── Saved meals ── -->
+    <ng-container *ngIf="tab === 'saved'">
+      <div class="empty card" *ngIf="templates.length === 0">
+        <span class="empty-icon"><ion-icon name="bookmark-outline"></ion-icon></span>
+        <h3>No saved meals yet</h3>
+        <p>Open any meal and tap "Save as template" to reuse it here in one tap.</p>
+      </div>
+
+      <div class="group saved" *ngIf="templates.length">
+        <div class="row tpl" *ngFor="let t of templates">
+          <span class="ri"><ion-icon [name]="t.icon || 'bookmark-outline'"></ion-icon></span>
+          <span class="rl">{{ t.name }}<small>{{ t.items.length }} {{ t.items.length === 1 ? 'item' : 'items' }} · {{ mealKcal(t) | number: '1.0-0' }} kcal</small></span>
+          <button type="button" class="mini done" *ngIf="added.has('t:' + t.id); else addTpl" disabled>
+            <ion-icon name="checkmark"></ion-icon>Added
+          </button>
+          <ng-template #addTpl>
+            <button type="button" class="mini" (click)="logAgain(t, 't:' + t.id)"><ion-icon name="add"></ion-icon>Add</button>
+          </ng-template>
+          <button type="button" class="more" [attr.aria-label]="'More options for ' + t.name" (click)="templateMenu(t)">
+            <ion-icon name="ellipsis-horizontal"></ion-icon>
+          </button>
+        </div>
+      </div>
+      <p class="hint" *ngIf="templates.length">Added meals go to today.</p>
+    </ng-container>
   </div>
 </ion-content>

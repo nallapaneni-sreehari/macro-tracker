@@ -5,6 +5,7 @@ import { firstValueFrom, Subscription } from 'rxjs';
 import { SettingsService } from '../services/settings.service';
 import { MealService } from '../services/meal.service';
 import { environment } from '../../environments/environment';
+import { getTodayKey } from '../models/nutrition.model';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -112,6 +113,9 @@ export class AstraPage implements OnInit, OnDestroy {
             profile: this.profile,
             goals: this.goals,
             todayLog: this.todayLog,
+            // Local date + zone so Milo's meals land on the same day the app shows
+            date: getTodayKey(),
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           },
         }),
       );

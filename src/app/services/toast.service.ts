@@ -9,14 +9,21 @@ export interface ToastItem {
   message: string;
   duration: number; // ms, 0 = persistent
   dismissing: boolean;
+  /** Optional inline action, e.g. Undo. Tapping it runs the handler and closes the toast. */
+  action?: ToastAction;
+}
+
+export interface ToastAction {
+  label: string;
+  handler: () => void;
 }
 
 @Injectable({ providedIn: 'root' })
 export class ToastService {
   readonly toasts$ = new BehaviorSubject<ToastItem[]>([]);
 
-  success(message: string, duration = 3000): string {
-    return this.show('success', message, duration);
+  success(message: string, duration = 3000, action?: ToastAction): string {
+    return this.show('success', message, duration, action);
   }
 
   error(message: string, duration = 4000): string {
@@ -50,9 +57,9 @@ export class ToastService {
     this.toasts$.value.forEach(t => this.dismiss(t.id));
   }
 
-  private show(variant: ToastVariant, message: string, duration: number): string {
+  private show(variant: ToastVariant, message: string, duration: number, action?: ToastAction): string {
     const id = Math.random().toString(36).slice(2);
-    const toast: ToastItem = { id, variant, message, duration, dismissing: false };
+    const toast: ToastItem = { id, variant, message, duration, dismissing: false, action };
     this.toasts$.next([...this.toasts$.value, toast]);
     if (duration > 0) {
       setTimeout(() => this.dismiss(id), duration);

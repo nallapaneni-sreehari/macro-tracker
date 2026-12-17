@@ -1,85 +1,87 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/tabs/today" (click)="goBack()"></ion-back-button>
-    </ion-buttons>
-    <ion-title>{{ meal?.name || 'Meal' }}</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="toggleComplete()">
-        <ion-icon [name]="meal?.completed ? 'checkmark-circle' : 'ellipse-outline'"
-                  [color]="meal?.completed ? 'success' : 'light'" slot="icon-only"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+<ion-content class="ui-page">
+  <div class="page">
+    <header class="page-head">
+      <div class="tt">
+        <button type="button" class="page-back" (click)="goBack()">
+          <ion-icon name="chevron-back"></ion-icon>{{ backLabel }}
+        </button>
+        <h1 class="page-title">{{ meal?.name || (loaded ? 'Meal not found' : ' ') }}</h1>
+        <div class="page-sub">{{ dateLabel }}</div>
+      </div>
+      <div class="page-actions" *ngIf="meal">
+        <button type="button" class="icon-btn" aria-label="More options" (click)="openMenu()">
+          <ion-icon name="ellipsis-horizontal"></ion-icon>
+        </button>
+      </div>
+    </header>
 
-<ion-content [fullscreen]="true">
-  <div *ngIf="meal">
-    <!-- Meal Macro Summary -->
-    <ion-card class="meal-macro-card">
-      <ion-card-content>
-        <div class="macro-chips">
-          <div class="macro-chip cal">
-            <span class="value">{{ mealMacros.calories | number:'1.0-0' }}</span>
-            <span class="label">cal</span>
+    <ng-container *ngIf="meal">
+      <!-- Totals hero -->
+      <section class="hero totals">
+        <div class="t-top">
+          <div>
+            <div class="hm t-lbl">Total</div>
+            <div class="big">{{ mealMacros.calories | number: '1.0-0' }}<small> kcal</small></div>
           </div>
-          <div class="macro-chip protein">
-            <span class="value">{{ mealMacros.protein | number:'1.0-1' }}g</span>
-            <span class="label">protein</span>
-          </div>
-          <div class="macro-chip carbs">
-            <span class="value">{{ mealMacros.carbs | number:'1.0-1' }}g</span>
-            <span class="label">carbs</span>
-          </div>
-          <div class="macro-chip fat">
-            <span class="value">{{ mealMacros.fat | number:'1.0-1' }}g</span>
-            <span class="label">fat</span>
-          </div>
+          <span class="hero-pill">{{ dayShare }}% of day</span>
         </div>
-      </ion-card-content>
-    </ion-card>
+        <div class="split-bar on-hero" aria-hidden="true">
+          <i class="m-protein" [style.flex-grow]="split.protein || 1"></i>
+          <i class="m-carbs" [style.flex-grow]="split.carbs || 1"></i>
+          <i class="m-fat" [style.flex-grow]="split.fat || 1"></i>
+        </div>
+        <div class="hm t-macros">
+          <span>Protein {{ mealMacros.protein | number: '1.0-1' }} g</span>
+          <span>Carbs {{ mealMacros.carbs | number: '1.0-1' }} g</span>
+          <span>Fat {{ mealMacros.fat | number: '1.0-1' }} g</span>
+        </div>
+      </section>
 
-    <!-- Food Items -->
-    <div class="items-section">
-      <div class="section-header">
-        <h3>Items</h3>
-        <ion-button fill="solid" size="small" (click)="addFood()">
-          <ion-icon name="add" slot="start"></ion-icon>
-          Add Food
-        </ion-button>
+      <!-- Items -->
+      <h3 class="caption">Items · {{ meal.items.length }}</h3>
+      <div class="group">
+        <div
+          *ngFor="let item of meal.items"
+          class="row plain item"
+          role="button"
+          tabindex="0"
+          (click)="editItem(item)"
+          (keydown.enter)="editItem(item)">
+          <span class="rl">
+            {{ item.name }}
+            <small>{{ item.servingSize }} {{ item.servingUnit }} · P {{ item.macros.protein | number: '1.0-0' }}g · C {{ item.macros.carbs | number: '1.0-0' }}g · F {{ item.macros.fat | number: '1.0-0' }}g</small>
+          </span>
+          <span class="rv">{{ item.macros.calories | number: '1.0-0' }}<small>kcal</small></span>
+          <button type="button" class="icon-btn sm remove" [attr.aria-label]="'Remove ' + item.name" (click)="removeItem($event, item)">
+            <ion-icon name="close"></ion-icon>
+          </button>
+        </div>
+        <div class="row plain empty-row" *ngIf="meal.items.length === 0">
+          <span class="rl muted">No food yet. Search, describe it, or enter it by hand.</span>
+        </div>
+        <button type="button" class="row add" (click)="addFood()">
+          <ion-icon name="add-circle-outline"></ion-icon>Add food
+        </button>
       </div>
 
-      <ion-list *ngIf="meal.items.length > 0">
-        <ion-item-sliding *ngFor="let item of meal.items">
-          <ion-item [button]="true" (click)="editItem(item)">
-            <ion-label>
-              <h2>{{ item.name }}</h2>
-              <p>{{ item.servingSize }}{{ item.servingUnit }} · {{ item.macros.calories | number:'1.0-0' }} cal</p>
-            </ion-label>
-            <ion-note slot="end" class="item-macros">
-              P:{{ item.macros.protein | number:'1.0-0' }} C:{{ item.macros.carbs | number:'1.0-0' }} F:{{ item.macros.fat | number:'1.0-0' }}
-            </ion-note>
-          </ion-item>
-          <ion-item-options side="end">
-            <ion-item-option color="danger" (click)="removeItem(item)">
-              <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-            </ion-item-option>
-          </ion-item-options>
-        </ion-item-sliding>
-      </ion-list>
-
-      <div class="empty-state" *ngIf="meal.items.length === 0">
-        <ion-icon name="fast-food-outline" color="medium"></ion-icon>
-        <p>No items yet. Tap "Add Food" to search or enter manually.</p>
+      <div class="btn-row actions">
+        <button type="button" class="btn soft" (click)="saveAsTemplate()" [disabled]="!meal.items.length">
+          <ion-icon name="bookmark-outline"></ion-icon>Save as template
+        </button>
+        <button type="button" class="btn soft" [class.done]="meal.completed" (click)="toggleComplete()">
+          <ion-icon [name]="meal.completed ? 'checkmark-circle' : 'checkmark-done-outline'"></ion-icon>{{ meal.completed ? 'Eaten' : 'Mark eaten' }}
+        </button>
       </div>
-    </div>
+      <button type="button" class="btn danger delete" (click)="deleteMeal()">
+        <ion-icon name="trash-outline"></ion-icon>Delete meal
+      </button>
+    </ng-container>
 
-    <!-- Actions -->
-    <div class="actions-section">
-      <ion-button expand="block" fill="outline" (click)="saveAsTemplate()">
-        <ion-icon name="bookmark-outline" slot="start"></ion-icon>
-        Save as Template
-      </ion-button>
+    <div class="empty card" *ngIf="loaded && !meal">
+      <span class="empty-icon"><ion-icon name="restaurant-outline"></ion-icon></span>
+      <h3>This meal no longer exists</h3>
+      <p>It may have been deleted on another device.</p>
+      <button type="button" class="btn" (click)="goBack()">Go back</button>
     </div>
   </div>
 </ion-content>

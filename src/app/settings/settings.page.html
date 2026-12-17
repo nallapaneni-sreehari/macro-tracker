@@ -1,231 +1,305 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>Settings</ion-title>
-  </ion-toolbar>
-</ion-header>
+<ion-content class="ui-page">
+  <div class="saved-pill" [class.show]="savedVisible" role="status" aria-live="polite">
+    <ion-icon name="checkmark-circle"></ion-icon> Saved
+  </div>
 
-<ion-content [fullscreen]="true">
-
-  <!-- User Profile -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="person-circle-outline"></ion-icon>
-        Profile
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list>
-        <ion-item>
-          <ion-input label="Email" labelPlacement="stacked" type="email" [(ngModel)]="profile.email" placeholder="you@example.com"></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-input label="Name" labelPlacement="stacked" [(ngModel)]="profile.name" placeholder="Your name"></ion-input>
-        </ion-item>
-        <ion-item>
-          <!-- Age: integer, max 100 -->
-          <ion-input label="Age" labelPlacement="stacked" type="number" [(ngModel)]="profile.age" placeholder="25" min="0" max="100" step="1"></ion-input>
-        </ion-item>
-        <ion-item>
-          <ion-select label="Gender" labelPlacement="stacked" [(ngModel)]="profile.gender" interface="popover">
-            <ion-select-option value="male">Male</ion-select-option>
-            <ion-select-option value="female">Female</ion-select-option>
-            <ion-select-option value="other">Other</ion-select-option>
-            <ion-select-option value="prefer-not-to-say">Prefer not to say</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item>
-          <!-- Weight: positive, reasonable upper bound -->
-          <ion-input label="Weight" labelPlacement="stacked" type="number" [(ngModel)]="profile.weight" placeholder="70" min="0" max="500"></ion-input>
-          <ion-select slot="end" [(ngModel)]="profile.weightUnit" interface="popover" class="unit-select">
-            <ion-select-option value="kg">kg</ion-select-option>
-            <ion-select-option value="lbs">lbs</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item>
-          <!-- Height: positive, reasonable upper bound -->
-          <ion-input label="Height" labelPlacement="stacked" type="number" [(ngModel)]="profile.height" placeholder="170" min="0" max="300"></ion-input>
-          <ion-select slot="end" [(ngModel)]="profile.heightUnit" interface="popover" class="unit-select">
-            <ion-select-option value="cm">cm</ion-select-option>
-            <ion-select-option value="ft">ft</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item>
-          <ion-select label="Activity Level" labelPlacement="stacked" [(ngModel)]="profile.activityLevel" interface="popover">
-            <ion-select-option value="sedentary">Sedentary (desk job)</ion-select-option>
-            <ion-select-option value="light">Lightly Active (1-3 days/week)</ion-select-option>
-            <ion-select-option value="moderate">Moderately Active (3-5 days/week)</ion-select-option>
-            <ion-select-option value="active">Active (6-7 days/week)</ion-select-option>
-            <ion-select-option value="very-active">Very Active (athlete)</ion-select-option>
-          </ion-select>
-        </ion-item>
-      </ion-list>
-
-      <!-- BMR / TDEE -->
-      <div class="calorie-estimate" *ngIf="estimatedBMR">
-        <ion-chip color="primary">
-          <ion-icon name="calculator-outline"></ion-icon>
-          <ion-label>BMR: {{ estimatedBMR }} cal/day</ion-label>
-        </ion-chip>
-        <ion-chip color="success">
-          <ion-icon name="flame-outline"></ion-icon>
-          <ion-label>TDEE: {{ estimatedTDEE }} cal/day</ion-label>
-        </ion-chip>
+  <div class="page">
+    <header class="page-head">
+      <div class="tt">
+        <h1 class="page-title">Settings</h1>
+        <div class="page-sub">Profile, tracking and appearance</div>
       </div>
+    </header>
 
-      <ion-button expand="block" (click)="saveProfile()">
-        <ion-icon name="save-outline" slot="start"></ion-icon>
-        Save Profile
-      </ion-button>
-    </ion-card-content>
-  </ion-card>
+    <!-- Profile hero -->
+    <section class="hero profile-card">
+      <button type="button" class="who" (click)="openSheet('profile')">
+        <span class="avatar" aria-hidden="true">{{ initials }}</span>
+        <span class="who-text">
+          <b>{{ displayName }}</b>
+          <span class="email">
+            {{ email }}
+            <span class="verified" *ngIf="email"><ion-icon name="checkmark-circle"></ion-icon>Verified</span>
+          </span>
+        </span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
 
-  <!-- Appearance / Theme Picker -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="color-palette-outline"></ion-icon>
-        Theme
-      </ion-card-title>
-      <ion-card-subtitle>Choose your vibe</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      <div class="theme-grid">
-        <div
-          *ngFor="let t of themeOptions"
-          class="theme-card"
-          [class.selected]="settings.theme === t.id"
-          (click)="selectTheme(t.id)"
-        >
-          <div class="theme-preview" [style.background]="t.gradient">
-            <div class="preview-glass">
-              <span class="dot" [style.background]="'#fff'" style="opacity: 0.9"></span>
-              <span class="dot" [style.background]="'#fff'" style="opacity: 0.5"></span>
-              <span class="dot dot-sm" [style.background]="'#fff'" style="opacity: 0.3"></span>
+      <div class="stats" *ngIf="profileComplete; else completeProfile">
+        <div><b>{{ estimatedTDEE | number }}</b><span>kcal / day</span></div>
+        <div><b>{{ estimatedBMR | number }}</b><span>BMR</span></div>
+        <div><b>{{ bmi }}</b><span>BMI</span></div>
+      </div>
+      <ng-template #completeProfile>
+        <button type="button" class="complete-hint" (click)="openSheet(!profile.age ? 'age' : !profile.weight ? 'weight' : 'height')">
+          <ion-icon name="sparkles-outline"></ion-icon>
+          Add your age, weight and height to see your daily calorie burn
+        </button>
+      </ng-template>
+    </section>
+
+    <!-- Body -->
+    <h3 class="caption">Body</h3>
+    <div class="group">
+      <button type="button" class="row" (click)="openSheet('age')">
+        <span class="ri"><ion-icon name="calendar-outline"></ion-icon></span>
+        <span class="rl">Age</span>
+        <span class="rv">{{ profile.age || 'Not set' }}</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="row" (click)="openSheet('gender')">
+        <span class="ri"><ion-icon name="person-outline"></ion-icon></span>
+        <span class="rl">Gender</span>
+        <span class="rv">{{ genderLabel }}</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="row" (click)="openSheet('weight')">
+        <span class="ri"><ion-icon name="scale-outline"></ion-icon></span>
+        <span class="rl">Weight</span>
+        <span class="rv">{{ weightLabel }}</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="row" (click)="openSheet('height')">
+        <span class="ri"><ion-icon name="resize-outline"></ion-icon></span>
+        <span class="rl">Height</span>
+        <span class="rv">{{ heightLabel }}</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="row" (click)="openSheet('activity')">
+        <span class="ri"><ion-icon name="walk-outline"></ion-icon></span>
+        <span class="rl">Activity</span>
+        <span class="rv">{{ activityLabel }}</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+    </div>
+
+    <!-- Tracking -->
+    <h3 class="caption">Tracking</h3>
+    <div class="group">
+      <button type="button" class="row" (click)="openSheet('water')">
+        <span class="ri tone-protein"><ion-icon name="water-outline"></ion-icon></span>
+        <span class="rl">Daily water goal</span>
+        <span class="rv">{{ settings.waterGoal | number:'1.1-2' }} L</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="row" (click)="openSheet('meals')">
+        <span class="ri tone-carbs"><ion-icon name="restaurant-outline"></ion-icon></span>
+        <span class="rl">Default meals</span>
+        <span class="rv">{{ settings.defaultMeals.length }} {{ settings.defaultMeals.length === 1 ? 'meal' : 'meals' }}</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="row" (click)="openSheet('nutrients')">
+        <span class="ri tone-fiber"><ion-icon name="nutrition-outline"></ion-icon></span>
+        <span class="rl">Extra nutrients</span>
+        <span class="rv">{{ nutrientsLabel }}</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+    </div>
+
+    <!-- Appearance -->
+    <h3 class="caption">Appearance</h3>
+    <div class="group">
+      <button type="button" class="row" (click)="openSheet('theme')">
+        <span class="ri tone-fat"><ion-icon name="color-palette-outline"></ion-icon></span>
+        <span class="rl">Theme</span>
+        <span class="rv"><i class="swatch-dot" [style.background]="themeGradient"></i>{{ themeName }}</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="row" (click)="openSheet('mode')">
+        <span class="ri"><ion-icon name="contrast-outline"></ion-icon></span>
+        <span class="rl">Mode</span>
+        <span class="rv">{{ modeLocked ? 'Always dark' : modeLabel }}</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+    </div>
+
+    <!-- Account -->
+    <h3 class="caption">Account</h3>
+    <div class="group">
+      <button type="button" class="row" (click)="exportData()">
+        <span class="ri"><ion-icon name="download-outline"></ion-icon></span>
+        <span class="rl">Export my data<small>Download everything as JSON</small></span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="row" (click)="sampleDataMenu()">
+        <span class="ri"><ion-icon name="flask-outline"></ion-icon></span>
+        <span class="rl">Sample data<small>Try History and Trends with example meals</small></span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+      <button type="button" class="row danger" (click)="logout()">
+        <span class="ri tone-danger"><ion-icon name="log-out-outline"></ion-icon></span>
+        <span class="rl">Log out</span>
+      </button>
+      <button type="button" class="row danger" (click)="clearAllData()">
+        <span class="ri tone-danger"><ion-icon name="trash-outline"></ion-icon></span>
+        <span class="rl">Delete all data</span>
+      </button>
+    </div>
+
+    <footer class="foot">
+      MacroTracker 1.0.0<br />
+      <a href="https://macrostracker.iamsreehari.in/privacy" target="_blank" rel="noopener">Privacy policy</a>
+      ·
+      <a href="https://macrostracker.iamsreehari.in/feedback" target="_blank" rel="noopener">Send feedback</a>
+    </footer>
+  </div>
+
+  <!-- Detail sheet (one modal, content switches by kind) -->
+  <ion-modal
+    class="settings-sheet"
+    [isOpen]="sheetOpen"
+    [breakpoints]="[0, 1]"
+    [initialBreakpoint]="1"
+    [handle]="true"
+    (didDismiss)="onSheetDismissed()">
+    <ng-template>
+      <div class="sheet" [ngSwitch]="sheet">
+
+        <ng-container *ngSwitchCase="'profile'">
+          <h2>Profile</h2>
+          <p class="sub">Your email is your login, so it can't be changed here.</p>
+          <div class="group">
+            <label class="field">
+              <span>Name</span>
+              <input type="text" [ngModel]="profile.name" (ngModelChange)="setName($event)" placeholder="Your name" maxlength="60" autocomplete="name" />
+            </label>
+            <div class="field">
+              <span>Email</span>
+              <span class="ro">{{ email }}</span>
             </div>
           </div>
-          <div class="theme-label">
-            <span class="theme-emoji">{{ t.emoji }}</span>
-            <span class="theme-name">{{ t.name }}</span>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'age'">
+          <h2>Age</h2>
+          <p class="sub">Changes save automatically</p>
+          <div class="big-stepper">
+            <button type="button" aria-label="Decrease" (pointerdown)="startRepeat('age', -1, $event)" (pointerup)="stopRepeat()" (pointerleave)="stopRepeat()" (pointercancel)="stopRepeat()"><ion-icon name="remove"></ion-icon></button>
+            <output><b>{{ profile.age }}</b><small>years</small></output>
+            <button type="button" aria-label="Increase" (pointerdown)="startRepeat('age', 1, $event)" (pointerup)="stopRepeat()" (pointerleave)="stopRepeat()" (pointercancel)="stopRepeat()"><ion-icon name="add"></ion-icon></button>
           </div>
-          <ion-icon name="checkmark-circle" class="check-icon" *ngIf="settings.theme === t.id"></ion-icon>
-        </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'weight'">
+          <h2>Weight</h2>
+          <p class="sub">Hold + or − to change faster</p>
+          <div class="big-stepper">
+            <button type="button" aria-label="Decrease" (pointerdown)="startRepeat('weight', -1, $event)" (pointerup)="stopRepeat()" (pointerleave)="stopRepeat()" (pointercancel)="stopRepeat()"><ion-icon name="remove"></ion-icon></button>
+            <output><b>{{ profile.weight }}</b><small>{{ profile.weightUnit }}</small></output>
+            <button type="button" aria-label="Increase" (pointerdown)="startRepeat('weight', 1, $event)" (pointerup)="stopRepeat()" (pointerleave)="stopRepeat()" (pointercancel)="stopRepeat()"><ion-icon name="add"></ion-icon></button>
+          </div>
+          <div class="unit-switch" role="radiogroup" aria-label="Weight unit">
+            <button type="button" role="radio" [attr.aria-checked]="profile.weightUnit === 'kg'" [class.on]="profile.weightUnit === 'kg'" (click)="setWeightUnit('kg')">kg</button>
+            <button type="button" role="radio" [attr.aria-checked]="profile.weightUnit === 'lbs'" [class.on]="profile.weightUnit === 'lbs'" (click)="setWeightUnit('lbs')">lbs</button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'height'">
+          <h2>Height</h2>
+          <p class="sub">Hold + or − to change faster</p>
+          <div class="big-stepper">
+            <button type="button" aria-label="Decrease" (pointerdown)="startRepeat('height', -1, $event)" (pointerup)="stopRepeat()" (pointerleave)="stopRepeat()" (pointercancel)="stopRepeat()"><ion-icon name="remove"></ion-icon></button>
+            <output>
+              <b>{{ profile.heightUnit === 'cm' ? profile.height : heightLabel }}</b>
+              <small *ngIf="profile.heightUnit === 'cm'">cm</small>
+            </output>
+            <button type="button" aria-label="Increase" (pointerdown)="startRepeat('height', 1, $event)" (pointerup)="stopRepeat()" (pointerleave)="stopRepeat()" (pointercancel)="stopRepeat()"><ion-icon name="add"></ion-icon></button>
+          </div>
+          <div class="unit-switch" role="radiogroup" aria-label="Height unit">
+            <button type="button" role="radio" [attr.aria-checked]="profile.heightUnit === 'cm'" [class.on]="profile.heightUnit === 'cm'" (click)="setHeightUnit('cm')">cm</button>
+            <button type="button" role="radio" [attr.aria-checked]="profile.heightUnit === 'ft'" [class.on]="profile.heightUnit === 'ft'" (click)="setHeightUnit('ft')">ft / in</button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'water'">
+          <h2>Daily water goal</h2>
+          <p class="sub">Changes save automatically</p>
+          <div class="big-stepper">
+            <button type="button" aria-label="Decrease" (pointerdown)="startRepeat('water', -1, $event)" (pointerup)="stopRepeat()" (pointerleave)="stopRepeat()" (pointercancel)="stopRepeat()"><ion-icon name="remove"></ion-icon></button>
+            <output><b>{{ settings.waterGoal | number:'1.1-2' }}</b><small>litres</small></output>
+            <button type="button" aria-label="Increase" (pointerdown)="startRepeat('water', 1, $event)" (pointerup)="stopRepeat()" (pointerleave)="stopRepeat()" (pointercancel)="stopRepeat()"><ion-icon name="add"></ion-icon></button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'gender'">
+          <h2>Gender</h2>
+          <p class="sub">Used only to estimate your calorie burn</p>
+          <div class="group" role="radiogroup">
+            <button type="button" class="row plain" role="radio" *ngFor="let g of genderOptions"
+                    [attr.aria-checked]="profile.gender === g.value" (click)="setGender(g.value); closeSheet()">
+              <span class="rl">{{ g.label }}</span>
+              <ion-icon class="check" name="checkmark" *ngIf="profile.gender === g.value"></ion-icon>
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'activity'">
+          <h2>Activity level</h2>
+          <p class="sub">Pick what a typical week looks like</p>
+          <div class="group" role="radiogroup">
+            <button type="button" class="row plain" role="radio" *ngFor="let a of activityOptions"
+                    [attr.aria-checked]="profile.activityLevel === a.value" (click)="setActivity(a.value); closeSheet()">
+              <span class="rl">{{ a.label }}<small>{{ a.hint }}</small></span>
+              <ion-icon class="check" name="checkmark" *ngIf="profile.activityLevel === a.value"></ion-icon>
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'meals'">
+          <h2>Default meals</h2>
+          <p class="sub">Shown first when you add a meal</p>
+          <div class="chips">
+            <button type="button" class="chip" *ngFor="let m of mealOptions" [class.on]="isDefaultMeal(m)"
+                    [attr.aria-pressed]="isDefaultMeal(m)" (click)="toggleDefaultMeal(m)">
+              <ion-icon name="checkmark" *ngIf="isDefaultMeal(m)"></ion-icon>{{ m }}
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'nutrients'">
+          <h2>Extra nutrients</h2>
+          <p class="sub">Show these next to calories and macros</p>
+          <div class="group">
+            <div class="row" *ngFor="let n of nutrientOptions">
+              <span class="ri" [ngClass]="'tone-' + n.tone"><ion-icon [name]="n.icon"></ion-icon></span>
+              <span class="rl">{{ n.label }}</span>
+              <ion-toggle [checked]="settings[n.key]" (ionChange)="toggleNutrient(n.key)" [attr.aria-label]="'Show ' + n.label"></ion-toggle>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'mode'">
+          <h2>Mode</h2>
+          <p class="sub" *ngIf="!modeLocked">Choose light, dark, or follow your phone</p>
+          <p class="sub note" *ngIf="modeLocked">
+            <ion-icon name="information-circle-outline"></ion-icon>
+            Midnight OLED is always dark. Your choice applies when you switch to another theme.
+          </p>
+          <div class="modes" role="radiogroup" aria-label="Colour mode">
+            <button type="button" class="mode" role="radio" *ngFor="let m of modeOptions"
+                    [class.on]="colorMode === m.value" [attr.aria-checked]="colorMode === m.value" (click)="setColorMode(m.value)">
+              <span class="mode-preview" [ngClass]="'preview-' + m.value" aria-hidden="true">
+                <i></i><i></i><i></i>
+              </span>
+              <span class="mode-label"><ion-icon [name]="m.icon"></ion-icon>{{ m.label }}</span>
+              <small>{{ m.hint }}</small>
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'theme'">
+          <h2>Theme</h2>
+          <p class="sub">Light or dark is set under Mode</p>
+          <div class="swatches" role="radiogroup" aria-label="Theme">
+            <button type="button" class="swatch" role="radio" *ngFor="let t of themeOptions"
+                    [class.on]="settings.theme === t.id" [attr.aria-checked]="settings.theme === t.id" (click)="selectTheme(t.id)">
+              <i [style.background]="t.gradient"><ion-icon name="checkmark" *ngIf="settings.theme === t.id"></ion-icon></i>
+              <span>{{ t.name }}</span>
+            </button>
+          </div>
+        </ng-container>
+
       </div>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- Display Preferences -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="options-outline"></ion-icon>
-        Display Preferences
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list>
-        <ion-item>
-          <ion-toggle [(ngModel)]="settings.showFiber" (ionChange)="saveSettings()">Show Fiber</ion-toggle>
-        </ion-item>
-        <ion-item>
-          <ion-toggle [(ngModel)]="settings.showSugar" (ionChange)="saveSettings()">Show Sugar</ion-toggle>
-        </ion-item>
-        <ion-item>
-          <ion-toggle [(ngModel)]="settings.showSodium" (ionChange)="saveSettings()">Show Sodium</ion-toggle>
-        </ion-item>
-      </ion-list>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- Default Meals -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="restaurant-outline"></ion-icon>
-        Default Meals
-      </ion-card-title>
-      <ion-card-subtitle>These meals will show as suggestions when adding a new meal</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-list>
-        <ion-item *ngFor="let meal of mealOptions">
-          <ion-checkbox [checked]="isDefaultMeal(meal)" (ionChange)="toggleDefaultMeal(meal)">
-            {{ meal }}
-          </ion-checkbox>
-        </ion-item>
-      </ion-list>
-      <ion-button expand="block" fill="outline" (click)="saveSettings()">
-        <ion-icon name="save-outline" slot="start"></ion-icon>
-        Save Defaults
-      </ion-button>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- Water Goal -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="water-outline"></ion-icon>
-        Daily Water Goal
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-item>
-        <ion-input label="Water Goal" labelPlacement="stacked" type="number" [(ngModel)]="settings.waterGoal" placeholder="3"></ion-input>
-        <ion-note slot="end">liters</ion-note>
-      </ion-item>
-      <ion-button expand="block" fill="outline" (click)="saveSettings()">
-        Save
-      </ion-button>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- Data Management -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="server-outline"></ion-icon>
-        Data Management
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-button expand="block" fill="outline" color="primary" (click)="exportData()">
-        <ion-icon name="download-outline" slot="start"></ion-icon>
-        Export Data (JSON)
-      </ion-button>
-      <ion-button expand="block" fill="outline" color="danger" (click)="clearAllData()">
-        <ion-icon name="trash-outline" slot="start"></ion-icon>
-        Clear All Data
-      </ion-button>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- Account -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="shield-checkmark-outline"></ion-icon>
-        Account
-      </ion-card-title>
-    </ion-card-header>
-    <ion-card-content>
-      <ion-button expand="block" fill="outline" color="danger" (click)="logout()">
-        <ion-icon name="log-out-outline" slot="start"></ion-icon>
-        Log Out
-      </ion-button>
-      <p class="logout-note">You'll be asked to verify your email again to sign back in.</p>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- App Info -->
-  <ion-card class="app-info-card">
-    <ion-card-content>
-      <div class="app-info">
-        <strong>MacroTracker</strong>
-        <p>Version 1.0.0</p>
-        <p class="muted">Built with Ionic + Angular</p>
-      </div>
-    </ion-card-content>
-  </ion-card>
-
+    </ng-template>
+  </ion-modal>
 </ion-content>
