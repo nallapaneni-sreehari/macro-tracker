@@ -105,9 +105,9 @@ export class StorageService {
         await firstValueFrom(
           this.http.delete(`${this.apiUrl}/${encodeURIComponent(userId)}/${encodeURIComponent(key)}`)
         );
-        return;
-      } catch { /* fall through to local */ }
+      } catch { /* server unreachable: still remove the local copy below */ }
     }
+    // Always clear the local cache too, otherwise get() falls back to it and the value reappears.
     await this.initLocal();
     await this._storage!.remove(key);
   }

@@ -1,10 +1,11 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { AlertController, LoadingController, ModalController } from '@ionic/angular';
+import { ActionSheetController, AlertController, LoadingController, ModalController } from '@ionic/angular';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { SettingsService } from '../services/settings.service';
 import { StorageService } from '../services/storage.service';
 import { ToastService } from '../services/toast.service';
+import { MealService } from '../services/meal.service';
 import { LoginPage } from '../login/login.page';
 import { AuthService } from '../services/auth.service';
 import {
@@ -98,6 +99,8 @@ export class SettingsPage implements OnInit, OnDestroy {
     private loadingCtrl: LoadingController,
     private modalCtrl: ModalController,
     private authService: AuthService,
+    private mealService: MealService,
+    private actionSheetCtrl: ActionSheetController,
   ) {}
 
   ngOnInit(): void {
@@ -401,6 +404,38 @@ export class SettingsPage implements OnInit, OnDestroy {
     a.click();
     URL.revokeObjectURL(url);
     this.toastService.success('Data exported');
+  }
+
+  /** Sample meals for trying out History and Trends; never overwrites real days. */
+  async sampleDataMenu(): Promise<void> {
+    const sheet = await this.actionSheetCtrl.create({
+      header: 'Sample data',
+      subHeader: 'Fills empty days in the last 60 with example meals so History and Trends have something to show. Your own logs are never changed.',
+      buttons: [
+        { text: 'Add sample data', icon: 'sparkles-outline', handler: () => { this.runSampleData('add'); } },
+        { text: 'Remove sample data', icon: 'trash-outline', role: 'destructive', handler: () => { this.runSampleData('remove'); } },
+        { text: 'Cancel', role: 'cancel' },
+      ],
+    });
+    await sheet.present();
+  }
+
+  private async runSampleData(action: 'add' | 'remove'): Promise<void> {
+    const loading = await this.loadingCtrl.create({ message: action === 'add' ? 'Adding sample meals...' : 'Removing sample meals...' });
+    await loading.present();
+    try {
+      const n = action === 'add' ? await this.mealService.addSampleData(60) : await this.mealService.removeSampleData();
+      const days = `${n} ${n === 1 ? 'day' : 'days'}`;
+      this.toastService.success(
+        action === 'add'
+          ? (n ? `Added sample meals to ${days}` : 'No empty days left to fill')
+          : (n ? `Removed sample meals from ${days}` : 'No sample data to remove'),
+      );
+    } catch {
+      this.toastService.error('Something went wrong. Please try again.');
+    } finally {
+      await loading.dismiss();
+    }
   }
 
   async clearAllData(): Promise<void> {
