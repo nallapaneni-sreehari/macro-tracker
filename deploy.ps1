@@ -35,12 +35,18 @@ if ($LASTEXITCODE -ne 0) { Write-Host "Docker push failed. Are you logged in? Ru
 # ── 4. Pull & restart on VM ──────────────────────────────────────────────────
 Write-Host "`n[4/4] Deploying on server..." -ForegroundColor Cyan
 
-# Push latest docker-compose.yml to VM so it always reflects local config
-Write-Host "  Syncing docker-compose.yml to VM..." -ForegroundColor Gray
+# Push compose and environment configuration to VM. The compose env_file is
+# resolved relative to the compose file, so both files must share a directory.
+Write-Host "  Syncing docker-compose.yml and .env to VM..." -ForegroundColor Gray
 scp -i $DEPLOY_KEY macros-tracker-server/docker-compose.yml "${SERVER}:~/docker-compose.yml"
 if ($LASTEXITCODE -ne 0) { Write-Host "Failed to sync docker-compose.yml to VM." -ForegroundColor Red; exit 1 }
 
-ssh -i $DEPLOY_KEY $SERVER "sudo mv ~/docker-compose.yml $COMPOSE_FILE && sudo docker pull ${DOCKER_IMAGE}:${Tag} && sudo docker compose -f $COMPOSE_FILE up -d --force-recreate api"
+scp -i $DEPLOY_KEY macros-tracker-server/.env "${SERVER}:~/macro-tracker.env"
+if ($LASTEXITCODE -ne 0) { Write-Host "Failed to sync .env to VM." -ForegroundColor Red; exit 1 }
+
+$COMPOSE_DIR = $COMPOSE_FILE.Substring(0, $COMPOSE_FILE.LastIndexOf('/'))
+$remoteCommand = "sudo mv ~/docker-compose.yml '$COMPOSE_FILE' && sudo mv ~/macro-tracker.env '$COMPOSE_DIR/.env' && sudo chmod 600 '$COMPOSE_DIR/.env' && sudo docker pull ${DOCKER_IMAGE}:${Tag} && sudo docker compose -f '$COMPOSE_FILE' --env-file '$COMPOSE_DIR/.env' up -d --force-recreate api"
+ssh -i $DEPLOY_KEY $SERVER $remoteCommand
 if ($LASTEXITCODE -ne 0) { Write-Host "Remote deploy failed." -ForegroundColor Red; exit 1 }
 
 Write-Host "`nDeployed successfully! Image: ${DOCKER_IMAGE}:${Tag}" -ForegroundColor Green

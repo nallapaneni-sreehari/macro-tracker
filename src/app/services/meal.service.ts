@@ -55,7 +55,7 @@ export class MealService {
   // ── Day management ──
 
   async loadDay(date: string): Promise<DailyLog> {
-    let log = await this.storage.get<DailyLog>(this.logKey(date));
+    let log = this.normalizeLog(await this.storage.get<DailyLog>(this.logKey(date)));
     if (!log) {
       log = { date, meals: [], waterIntake: 0 };
     }
@@ -65,7 +65,34 @@ export class MealService {
 
   /** Read a day without making it the current day (for charts and summaries). */
   async peekDay(date: string): Promise<DailyLog | null> {
-    return (await this.storage.get<DailyLog>(this.logKey(date))) || null;
+    return this.normalizeLog(await this.storage.get<DailyLog>(this.logKey(date)));
+  }
+
+  /**
+   * Re-read a day that was changed outside the app (e.g. meals Milo saved on the server).
+   * Updates the screen only if that day is the one being shown, so the user's view never jumps.
+   */
+  async refreshDay(date: string): Promise<void> {
+    const shown = this.currentLog$.value?.date;
+    if (!shown || shown === date) {
+      await this.loadDay(date);
+    } else {
+      await this.peekDay(date); // still refreshes the offline cache
+    }
+  }
+
+  /** Older Milo meals were saved with quantity/unit instead of servingSize/servingUnit. */
+  private normalizeLog(log: DailyLog | null): DailyLog | null {
+    if (!log) return null;
+    for (const meal of log.meals || []) {
+      meal.items = (meal.items || []).map((i: any) => ({
+        ...i,
+        servingSize: i.servingSize ?? i.quantity ?? 1,
+        servingUnit: i.servingUnit ?? i.unit ?? 'serving',
+        autoFetched: i.autoFetched ?? false,
+      }));
+    }
+    return log;
   }
 
   private async saveLog(log: DailyLog): Promise<void> {

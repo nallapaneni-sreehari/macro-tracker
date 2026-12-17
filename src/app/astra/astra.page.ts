@@ -120,6 +120,10 @@ export class AstraPage implements OnInit, OnDestroy {
         }),
       );
       this.messages.push({ role: 'assistant', content: res.reply });
+      // Milo saves meals straight to the server: pull that day again so they show up right away.
+      if (res.action?.type === 'meals_added' || res.action?.type === 'meal_added') {
+        await this.mealService.refreshDay(res.action.date || getTodayKey());
+      }
     } catch (err: any) {
       this.messages.push({
         role: 'assistant',

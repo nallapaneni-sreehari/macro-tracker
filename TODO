@@ -1,0 +1,4 @@
+1. in Today page, at meals section, on clicking "Add Meal" we are showing a popup, we have to re-design that, it's not giving the right user experience
+2. USDA food identification is not properly working, we need someother occurate macros food source, free or open source one.
+3. Meals Milo adds don't appear right away, fix it
+4. Milo is not able to add all meals at one, example, I asked it to plan my day by adding the meals with indian foods with proper macros details, but it failed to add, it added only breakfast.
