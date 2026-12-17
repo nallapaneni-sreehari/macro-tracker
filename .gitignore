@@ -88,4 +88,4 @@ Thumbs.db
 .env
 /macros-tracker-server/node_modules
 releases/*
-*.html
+/*.html

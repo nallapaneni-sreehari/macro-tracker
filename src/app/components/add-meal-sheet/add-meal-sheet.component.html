@@ -1,0 +1,53 @@
+<div class="add-meal-sheet">
+  <div class="sheet-header">
+    <div>
+      <h2>Add a meal</h2>
+      <p class="hint">Tap a meal to add it to {{ dayLabel }}</p>
+    </div>
+    <button class="icon-btn" type="button" (click)="close()" aria-label="Close">
+      <ion-icon name="close"></ion-icon>
+    </button>
+  </div>
+
+  <div class="tiles" role="list">
+    <button
+      *ngFor="let tile of tiles"
+      type="button"
+      role="listitem"
+      class="tile"
+      [class.added]="tile.added"
+      (click)="pickType(tile)"
+      [attr.aria-label]="'Add ' + tile.name + (tile.added ? ' (already added)' : '')">
+      <ion-icon *ngIf="tile.added" class="added-check" name="checkmark-circle"></ion-icon>
+      <ion-icon class="tile-icon" [name]="tile.icon"></ion-icon>
+      <span>{{ tile.name }}</span>
+    </button>
+  </div>
+
+  <div class="section-label">Or name it yourself</div>
+  <form class="custom-row" (ngSubmit)="addCustom()">
+    <input
+      type="text"
+      name="customName"
+      [(ngModel)]="customName"
+      placeholder="e.g. Brunch, Evening tea"
+      maxlength="40"
+      autocomplete="off"
+      enterkeyhint="done" />
+    <button type="submit" class="add-btn" [disabled]="!customName.trim()">Add</button>
+  </form>
+
+  <div class="section-label">From your templates</div>
+  <div class="chips" *ngIf="templateChips.length; else noTemplates">
+    <button *ngFor="let chip of templateChips" type="button" class="chip" (click)="pickTemplate(chip)">
+      <ion-icon [name]="chip.template.icon || 'restaurant-outline'"></ion-icon>
+      <span class="chip-name">{{ chip.template.name }}</span>
+      <small>{{ chip.calories }} kcal</small>
+    </button>
+  </div>
+  <ng-template #noTemplates>
+    <p class="empty-templates">
+      No templates yet. Open a meal and tap <b>Save as Template</b> to reuse it here.
+    </p>
+  </ng-template>
+</div>
