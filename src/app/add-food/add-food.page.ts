@@ -47,6 +47,21 @@ export class AddFoodPage implements OnInit {
   sodium: number = 0;
   autoFetched: boolean = false;
 
+  /** Name of the meal the food goes into, for the subtitle. */
+  mealName: string = '';
+  readonly units = [
+    { value: 'g', label: 'grams' },
+    { value: 'ml', label: 'millilitres' },
+    { value: 'oz', label: 'ounces' },
+    { value: 'cup', label: 'cups' },
+    { value: 'tbsp', label: 'tablespoons' },
+    { value: 'tsp', label: 'teaspoons' },
+    { value: 'piece', label: 'pieces' },
+    { value: 'serving', label: 'servings' },
+  ];
+
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
@@ -64,11 +79,13 @@ export class AddFoodPage implements OnInit {
     this.mealId = this.route.snapshot.paramMap.get('mealId') || '';
     this.itemId = this.route.snapshot.paramMap.get('itemId') || '';
 
+    const log = await this.mealService.peekDay(this.date);
+    const meal = log?.meals.find((m) => m.id === this.mealId);
+    this.mealName = meal?.name || '';
+
     if (this.itemId) {
       this.isEditing = true;
       this.segment = 'manual';
-      const log = await this.mealService.loadDay(this.date);
-      const meal = log.meals.find((m) => m.id === this.mealId);
       const item = meal?.items.find((i) => i.id === this.itemId);
       if (item) {
         this.name = item.name;
@@ -100,6 +117,23 @@ export class AddFoodPage implements OnInit {
     this.sugar = 0;
     this.sodium = 0;
     this.autoFetched = false;
+  }
+
+  /** Debounced search as the user types. */
+  onSearchInput(): void {
+    if (this.searchTimer) clearTimeout(this.searchTimer);
+    if (!this.searchQuery || this.searchQuery.trim().length < 2) {
+      this.searchResults = [];
+      this.isSearching = false;
+      return;
+    }
+    this.searchTimer = setTimeout(() => this.onSearch(), 450);
+  }
+
+  clearSearch(): void {
+    this.searchQuery = '';
+    this.searchResults = [];
+    this.isSearching = false;
   }
 
   async onSearch(): Promise<void> {

@@ -62,6 +62,11 @@ export class MealService {
     return log;
   }
 
+  /** Read a day without making it the current day (for charts and summaries). */
+  async peekDay(date: string): Promise<DailyLog | null> {
+    return (await this.storage.get<DailyLog>(this.logKey(date))) || null;
+  }
+
   private async saveLog(log: DailyLog): Promise<void> {
     await this.storage.set(this.logKey(log.date), log);
     if (log.date === getTodayKey()) {
@@ -203,6 +208,21 @@ export class MealService {
       t.name = name;
       await this.storage.set(this.TEMPLATES_KEY, templates);
     }
+  }
+
+  /** Add a copy of a meal (from any day or a template) to a date; returns the new meal for undo. */
+  async copyMealTo(date: string, source: { name: string; icon: string; items: FoodItem[] }): Promise<Meal> {
+    const log = (await this.peekDay(date)) || { date, meals: [], waterIntake: 0 };
+    const meal: Meal = {
+      id: generateId(),
+      name: source.name,
+      icon: source.icon,
+      items: source.items.map((i) => ({ ...i, id: generateId() })),
+      completed: false,
+    };
+    log.meals.push(meal);
+    await this.saveLog(log);
+    return meal;
   }
 
   async applyTemplate(date: string, template: MealTemplate): Promise<void> {

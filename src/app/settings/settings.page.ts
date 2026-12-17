@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { AlertController, LoadingController, ModalController } from '@ionic/angular';
-import { Subscription } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 import { SettingsService } from '../services/settings.service';
 import { StorageService } from '../services/storage.service';
 import { ToastService } from '../services/toast.service';
@@ -10,14 +11,33 @@ import {
   UserProfile,
   AppSettings,
   ThemeMode,
+  ColorMode,
   Gender,
   ActivityLevel,
   WeightUnit,
   HeightUnit,
   MEAL_ICONS,
   THEME_OPTIONS,
+  DEFAULT_PROFILE,
+  DEFAULT_SETTINGS,
+  estimateBMR,
+  estimateTDEE,
+  profileWeightKg,
+  profileHeightCm,
 } from '../models/nutrition.model';
 
+type SheetKind = 'profile' | 'age' | 'gender' | 'weight' | 'height' | 'activity' | 'water' | 'meals' | 'nutrients' | 'theme' | 'mode';
+type NutrientKey = 'showFiber' | 'showSugar' | 'showSodium';
+
+interface Option<T> { value: T; label: string; hint?: string; }
+
+const LBS_PER_KG = 2.20462;
+const CM_PER_FT = 30.48;
+
+/**
+ * Settings: grouped list + detail sheets. Every change autosaves (debounced) and
+ * confirms with a small "Saved" pill; there are no Save buttons.
+ */
 @Component({
   selector: 'app-settings',
   templateUrl: './settings.page.html',
@@ -25,22 +45,50 @@ import {
   standalone: false,
 })
 export class SettingsPage implements OnInit, OnDestroy {
-  profile: UserProfile = {
-    email: '', name: '', age: null, gender: 'prefer-not-to-say',
-    weight: null, weightUnit: 'kg', height: null, heightUnit: 'cm',
-    activityLevel: 'moderate',
-  };
+  profile: UserProfile = { ...DEFAULT_PROFILE };
+  settings: AppSettings = { ...DEFAULT_SETTINGS };
+  email = '';
 
-  settings: AppSettings = {
-    theme: 'aurora', defaultMeals: ['Breakfast', 'Lunch', 'Dinner'],
-    waterGoal: 3, showFiber: true, showSugar: false, showSodium: false,
-    notificationsEnabled: false,
-  };
+  sheet: SheetKind | null = null;
+  sheetOpen = false;
+  savedVisible = false;
 
-  mealOptions = Object.keys(MEAL_ICONS).filter(k => k !== 'Custom');
-  themeOptions = THEME_OPTIONS;
-
+  readonly mealOptions = Object.keys(MEAL_ICONS).filter((k) => k !== 'Custom');
+  readonly themeOptions = THEME_OPTIONS;
+  readonly genderOptions: Option<Gender>[] = [
+    { value: 'male', label: 'Male' },
+    { value: 'female', label: 'Female' },
+    { value: 'other', label: 'Other' },
+    { value: 'prefer-not-to-say', label: 'Prefer not to say' },
+  ];
+  readonly activityOptions: Option<ActivityLevel>[] = [
+    { value: 'sedentary', label: 'Sedentary', hint: 'Desk job, little exercise' },
+    { value: 'light', label: 'Lightly active', hint: '1–3 workouts a week' },
+    { value: 'moderate', label: 'Moderately active', hint: '3–5 workouts a week' },
+    { value: 'active', label: 'Active', hint: '6–7 workouts a week' },
+    { value: 'very-active', label: 'Very active', hint: 'Athlete or physical job' },
+  ];
+  readonly modeOptions: (Option<ColorMode> & { icon: string })[] = [
+    { value: 'system', label: 'System', hint: "Match your phone's setting", icon: 'phone-portrait-outline' },
+    { value: 'light', label: 'Light', hint: 'Always light', icon: 'sunny-outline' },
+    { value: 'dark', label: 'Dark', hint: 'Always dark', icon: 'moon-outline' },
+  ];
+  readonly nutrientOptions: { key: NutrientKey; label: string; icon: string; tone: string }[] = [
+    { key: 'showFiber', label: 'Fiber', icon: 'leaf-outline', tone: 'fiber' },
+    { key: 'showSugar', label: 'Sugar', icon: 'cube-outline', tone: 'carbs' },
+    { key: 'showSodium', label: 'Sodium', icon: 'water-outline', tone: 'protein' },
+  ];
   private subs: Subscription[] = [];
+  private profileSave$ = new Subject<void>();
+  private settingsSave$ = new Subject<void>();
+  private savedTimer?: ReturnType<typeof setTimeout>;
+  // Edit counters: while local edits are newer than the last save, ignore service
+  // emissions so an in-flight save can't overwrite values the user just changed.
+  private profileEdits = 0;
+  private profileSavedAt = 0;
+  private settingsEdits = 0;
+  private settingsSavedAt = 0;
+  private repeatTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
     private settingsService: SettingsService,
@@ -49,72 +97,284 @@ export class SettingsPage implements OnInit, OnDestroy {
     private toastService: ToastService,
     private loadingCtrl: LoadingController,
     private modalCtrl: ModalController,
-    private authService: AuthService
+    private authService: AuthService,
   ) {}
 
   ngOnInit(): void {
+    this.email = this.storageService.getUserEmail() || '';
     this.subs.push(
-      this.settingsService.profile$.subscribe(p => {
-        this.profile = { ...p };
-        if (!this.profile.email) {
-          this.profile.email = this.storageService.getUserEmail() || '';
-        }
+      this.settingsService.profile$.subscribe((p) => {
+        if (this.profileEdits === this.profileSavedAt) this.profile = { ...p };
       }),
-      this.settingsService.settings$.subscribe(s => this.settings = { ...s })
+      this.settingsService.settings$.subscribe((s) => {
+        if (this.settingsEdits === this.settingsSavedAt) this.settings = { ...s, defaultMeals: [...(s.defaultMeals || [])] };
+      }),
+      this.profileSave$.pipe(debounceTime(600)).subscribe(() => this.persistProfile()),
+      this.settingsSave$.pipe(debounceTime(400)).subscribe(() => this.persistSettings()),
     );
   }
 
   ngOnDestroy(): void {
-    this.subs.forEach(s => s.unsubscribe());
+    this.subs.forEach((s) => s.unsubscribe());
+    this.stopRepeat();
+    clearTimeout(this.savedTimer);
   }
 
-  // ── Profile ──
+  // ── Display helpers ──
 
-  async saveProfile(): Promise<void> {
-    const email = (this.profile.email || '').trim();
-    if (!email || !email.includes('@')) {
-      this.toastService.warning('Please enter a valid email');
-      return;
-    }
-
-    // ---- Validation for numerical fields ----
-    // Age: integer between 0 and 100
-    if (this.profile.age == null || this.profile.age < 0 || this.profile.age > 100 || !Number.isInteger(this.profile.age)) {
-      this.toastService.warning('Age must be an integer between 0 and 100');
-      return;
-    }
-    // Weight: positive and reasonable upper bound (kg or lbs)
-    if (this.profile.weight == null || this.profile.weight <= 0 || this.profile.weight > 500) {
-      this.toastService.warning('Weight must be a positive number up to 500');
-      return;
-    }
-    // Height: positive and reasonable upper bound (cm or ft)
-    if (this.profile.height == null || this.profile.height <= 0 || this.profile.height > 300) {
-      this.toastService.warning('Height must be a positive number up to 300');
-      return;
-    }
-    const loading = await this.loadingCtrl.create({ message: 'Saving profile...', duration: 5000 });
-    await loading.present();
-    this.storageService.setUserEmail(email);
-    await this.settingsService.saveProfile(this.profile);
-    await loading.dismiss();
-    this.showToast('Profile saved');
+  get displayName(): string {
+    return this.profile.name?.trim() || this.email.split('@')[0] || 'Your profile';
   }
+
+  get initials(): string {
+    const source = this.profile.name?.trim() || this.email;
+    const parts = source.split(/[\s@._-]+/).filter(Boolean);
+    return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || '?';
+  }
+
+  get genderLabel(): string {
+    return this.genderOptions.find((g) => g.value === this.profile.gender)?.label || 'Not set';
+  }
+
+  get activityLabel(): string {
+    return this.activityOptions.find((a) => a.value === this.profile.activityLevel)?.label || 'Not set';
+  }
+
+  get weightLabel(): string {
+    return this.profile.weight ? `${this.profile.weight} ${this.profile.weightUnit}` : 'Not set';
+  }
+
+  get heightLabel(): string {
+    const h = this.profile.height;
+    if (!h) return 'Not set';
+    if (this.profile.heightUnit === 'cm') return `${h} cm`;
+    const totalIn = Math.round(h * 12);
+    return `${Math.floor(totalIn / 12)}′${totalIn % 12}″`;
+  }
+
+  get nutrientsLabel(): string {
+    const on = this.nutrientOptions.filter((n) => this.settings[n.key]).map((n) => n.label);
+    return on.length ? on.join(', ') : 'None';
+  }
+
+  get themeName(): string {
+    return this.themeOptions.find((t) => t.id === this.settings.theme)?.name || '';
+  }
+
+  get themeGradient(): string {
+    return this.themeOptions.find((t) => t.id === this.settings.theme)?.gradient || '';
+  }
+
+  get colorMode(): ColorMode {
+    return this.settings.colorMode || 'system';
+  }
+
+  get modeLabel(): string {
+    return this.modeOptions.find((m) => m.value === this.colorMode)?.label || 'System';
+  }
+
+  /** Midnight OLED only has a dark palette, so the mode has no visible effect with it. */
+  get modeLocked(): boolean {
+    return this.settings.theme === 'midnight';
+  }
+
+  get profileComplete(): boolean {
+    return !!(this.profile.age && this.profile.weight && this.profile.height);
+  }
+
+  // ── Estimates (shared Mifflin-St Jeor helpers in the model) ──
+
+  get estimatedBMR(): number | null {
+    return estimateBMR(this.profile);
+  }
+
+  get estimatedTDEE(): number | null {
+    return estimateTDEE(this.profile);
+  }
+
+  get bmi(): string | null {
+    const kg = profileWeightKg(this.profile), cm = profileHeightCm(this.profile);
+    if (!kg || !cm) return null;
+    return (kg / ((cm / 100) ** 2)).toFixed(1);
+  }
+
+  // ── Sheets ──
+
+  openSheet(kind: SheetKind): void {
+    // Give empty numeric fields a sensible starting point so the stepper is usable.
+    if (kind === 'age' && !this.profile.age) this.setProfile({ age: 25 });
+    if (kind === 'weight' && !this.profile.weight) this.setProfile({ weight: this.profile.weightUnit === 'kg' ? 70 : 155 });
+    if (kind === 'height' && !this.profile.height) this.setProfile({ height: this.profile.heightUnit === 'cm' ? 170 : 5.58 });
+    this.sheet = kind;
+    this.sheetOpen = true;
+  }
+
+  closeSheet(): void {
+    this.sheetOpen = false;
+  }
+
+  onSheetDismissed(): void {
+    this.sheetOpen = false;
+    this.sheet = null;
+  }
+
+  // ── Profile edits (autosave) ──
+
+  step(field: 'age' | 'weight' | 'height' | 'water', direction: 1 | -1): void {
+    switch (field) {
+      case 'age':
+        this.setProfile({ age: this.clamp((this.profile.age || 25) + direction, 13, 100) });
+        break;
+      case 'weight': {
+        const [min, max] = this.profile.weightUnit === 'kg' ? [25, 300] : [55, 660];
+        this.setProfile({ weight: this.clamp(Math.round((this.profile.weight || 70) + direction), min, max) });
+        break;
+      }
+      case 'height':
+        if (this.profile.heightUnit === 'cm') {
+          this.setProfile({ height: this.clamp(Math.round((this.profile.height || 170) + direction), 100, 250) });
+        } else {
+          const inches = this.clamp(Math.round((this.profile.height || 5.58) * 12) + direction, 39, 98);
+          this.setProfile({ height: Math.round((inches / 12) * 1000) / 1000 });
+        }
+        break;
+      case 'water':
+        this.setSetting({ waterGoal: this.clamp(Math.round(((this.settings.waterGoal || 3) + direction * 0.25) * 4) / 4, 0.5, 8) });
+        break;
+    }
+  }
+
+  /** Press-and-hold on a stepper button repeats the step (fast scrolling through values). */
+  startRepeat(field: 'age' | 'weight' | 'height' | 'water', direction: 1 | -1, event: Event): void {
+    event.preventDefault();
+    this.stopRepeat();
+    this.step(field, direction);
+    const tick = (delay: number) => {
+      this.repeatTimer = setTimeout(() => {
+        this.step(field, direction);
+        tick(Math.max(50, delay * 0.85));
+      }, delay);
+    };
+    tick(400);
+  }
+
+  stopRepeat(): void {
+    clearTimeout(this.repeatTimer);
+    this.repeatTimer = undefined;
+  }
+
+  setWeightUnit(unit: WeightUnit): void {
+    if (unit === this.profile.weightUnit) return;
+    const w = this.profile.weight;
+    const converted = w ? Math.round(unit === 'lbs' ? w * LBS_PER_KG : w / LBS_PER_KG) : w;
+    this.setProfile({ weightUnit: unit, weight: converted });
+  }
+
+  setHeightUnit(unit: HeightUnit): void {
+    if (unit === this.profile.heightUnit) return;
+    const h = this.profile.height;
+    const converted = h
+      ? unit === 'ft' ? Math.round((h / CM_PER_FT) * 12) / 12 : Math.round(h * CM_PER_FT)
+      : h;
+    this.setProfile({ heightUnit: unit, height: converted ? Math.round(converted * 1000) / 1000 : converted });
+  }
+
+  setGender(gender: Gender): void {
+    this.setProfile({ gender });
+  }
+
+  setActivity(activityLevel: ActivityLevel): void {
+    this.setProfile({ activityLevel });
+  }
+
+  setName(name: string): void {
+    this.setProfile({ name: (name || '').trim().slice(0, 60) });
+  }
+
+  private setProfile(patch: Partial<UserProfile>): void {
+    this.profile = { ...this.profile, ...patch };
+    this.profileEdits++;
+    this.profileSave$.next();
+  }
+
+  private async persistProfile(): Promise<void> {
+    const version = this.profileEdits;
+    try {
+      await this.settingsService.saveProfile({ ...this.profile, email: this.email || this.profile.email });
+      this.profileSavedAt = version;
+      this.flashSaved();
+    } catch {
+      this.toastService.error('Could not save your profile. Please try again.');
+    }
+  }
+
+  // ── App settings (autosave) ──
+
+  isDefaultMeal(meal: string): boolean {
+    return this.settings.defaultMeals.includes(meal);
+  }
+
+  toggleDefaultMeal(meal: string): void {
+    const meals = this.isDefaultMeal(meal)
+      ? this.settings.defaultMeals.filter((m) => m !== meal)
+      : [...this.settings.defaultMeals, meal];
+    this.setSetting({ defaultMeals: meals });
+  }
+
+  toggleNutrient(key: NutrientKey): void {
+    this.setSetting({ [key]: !this.settings[key] } as Partial<AppSettings>);
+  }
+
+  async selectTheme(themeId: ThemeMode): Promise<void> {
+    if (themeId === this.settings.theme) return;
+    this.settings = { ...this.settings, theme: themeId };
+    await this.settingsService.updateTheme(themeId);
+    this.flashSaved();
+  }
+
+  setColorMode(mode: ColorMode): void {
+    if (mode === this.colorMode) return;
+    // Apply instantly; the debounced save persists it.
+    this.settingsService.applyTheme(this.settings.theme, mode);
+    this.setSetting({ colorMode: mode });
+  }
+
+  private setSetting(patch: Partial<AppSettings>): void {
+    this.settings = { ...this.settings, ...patch };
+    this.settingsEdits++;
+    this.settingsSave$.next();
+  }
+
+  private async persistSettings(): Promise<void> {
+    const version = this.settingsEdits;
+    try {
+      await this.settingsService.saveSettings(this.settings);
+      this.settingsSavedAt = version;
+      this.flashSaved();
+    } catch {
+      this.toastService.error('Could not save your settings. Please try again.');
+    }
+  }
+
+  private flashSaved(): void {
+    this.savedVisible = true;
+    clearTimeout(this.savedTimer);
+    this.savedTimer = setTimeout(() => (this.savedVisible = false), 1400);
+  }
+
+  // ── Account ──
 
   async logout(): Promise<void> {
     const alert = await this.alertCtrl.create({
-      header: 'Log Out',
-      message: 'Are you sure you want to log out? You will need to verify your email to sign back in.',
+      header: 'Log out?',
+      message: 'You will need to verify your email again to sign back in.',
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
-          text: 'Log Out',
+          text: 'Log out',
           role: 'destructive',
           handler: async () => {
-            // Clear JWT and cached login identity
             await this.authService.clearSession();
-
-            // Show the login modal
             const modal = await this.modalCtrl.create({
               component: LoginPage,
               backdropDismiss: false,
@@ -128,38 +388,6 @@ export class SettingsPage implements OnInit, OnDestroy {
     await alert.present();
   }
 
-  // ── Theme ──
-
-  async selectTheme(themeId: ThemeMode): Promise<void> {
-    this.settings.theme = themeId;
-    await this.settingsService.updateTheme(themeId);
-  }
-
-  async onThemeChange(): Promise<void> {
-    await this.settingsService.updateTheme(this.settings.theme);
-  }
-
-  // ── Settings ──
-
-  async saveSettings(): Promise<void> {
-    await this.settingsService.saveSettings(this.settings);
-    this.showToast('Settings saved');
-  }
-
-  isDefaultMeal(meal: string): boolean {
-    return this.settings.defaultMeals.includes(meal);
-  }
-
-  toggleDefaultMeal(meal: string): void {
-    if (this.isDefaultMeal(meal)) {
-      this.settings.defaultMeals = this.settings.defaultMeals.filter(m => m !== meal);
-    } else {
-      this.settings.defaultMeals.push(meal);
-    }
-  }
-
-  // ── Data management ──
-
   async exportData(): Promise<void> {
     const loading = await this.loadingCtrl.create({ message: 'Exporting...', duration: 10000 });
     await loading.present();
@@ -172,24 +400,24 @@ export class SettingsPage implements OnInit, OnDestroy {
     a.download = `macrotracker-backup-${new Date().toISOString().split('T')[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    this.showToast('Data exported');
+    this.toastService.success('Data exported');
   }
 
   async clearAllData(): Promise<void> {
     const alert = await this.alertCtrl.create({
-      header: 'Clear All Data',
-      message: 'This will permanently delete all your meals, history, goals, and settings. This cannot be undone.',
+      header: 'Delete all data?',
+      message: 'This permanently deletes all your meals, history, goals and settings. This cannot be undone.',
       buttons: [
         { text: 'Cancel', role: 'cancel' },
         {
-          text: 'Delete Everything',
+          text: 'Delete everything',
           role: 'destructive',
           handler: async () => {
-            const loading = await this.loadingCtrl.create({ message: 'Clearing data...', duration: 10000 });
+            const loading = await this.loadingCtrl.create({ message: 'Deleting data...', duration: 10000 });
             await loading.present();
             await this.settingsService.clearAllData();
             await loading.dismiss();
-            this.showToast('All data cleared');
+            this.toastService.success('All data deleted');
           },
         },
       ],
@@ -197,38 +425,7 @@ export class SettingsPage implements OnInit, OnDestroy {
     await alert.present();
   }
 
-  // ── BMR Calculation ──
-
-  get estimatedBMR(): number | null {
-    if (!this.profile.weight || !this.profile.height || !this.profile.age) return null;
-    let weightKg = this.profile.weight;
-    let heightCm = this.profile.height;
-    if (this.profile.weightUnit === 'lbs') weightKg = weightKg * 0.453592;
-    if (this.profile.heightUnit === 'ft') heightCm = heightCm * 30.48;
-
-    // Mifflin-St Jeor
-    let bmr: number;
-    if (this.profile.gender === 'male') {
-      bmr = 10 * weightKg + 6.25 * heightCm - 5 * this.profile.age + 5;
-    } else {
-      bmr = 10 * weightKg + 6.25 * heightCm - 5 * this.profile.age - 161;
-    }
-    return Math.round(bmr);
-  }
-
-  get estimatedTDEE(): number | null {
-    if (!this.estimatedBMR) return null;
-    const multipliers: Record<ActivityLevel, number> = {
-      'sedentary': 1.2,
-      'light': 1.375,
-      'moderate': 1.55,
-      'active': 1.725,
-      'very-active': 1.9,
-    };
-    return Math.round(this.estimatedBMR * multipliers[this.profile.activityLevel]);
-  }
-
-  private showToast(message: string): void {
-    this.toastService.success(message);
+  private clamp(n: number, min: number, max: number): number {
+    return Math.min(max, Math.max(min, n));
   }
 }

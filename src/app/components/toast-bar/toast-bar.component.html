@@ -13,6 +13,8 @@
 
     <span class="toast-message">{{ t.message }}</span>
 
+    <button *ngIf="t.action" type="button" class="toast-action" (click)="runAction(t)">{{ t.action.label }}</button>
+
     <button class="toast-close" (click)="dismiss(t.id)" aria-label="Dismiss">
       <ion-icon name="close"></ion-icon>
     </button>

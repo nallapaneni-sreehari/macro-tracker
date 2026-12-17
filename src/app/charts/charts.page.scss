@@ -1,67 +1,198 @@
-.stats-row {
-  display: flex;
-  justify-content: space-around;
-  padding: 16px 12px 4px;
-  gap: 8px;
+// Trends: plan score + one focused chart + highlights, on the shared UI kit (src/theme/ui.scss).
+// Colours come only from theme variables.
 
-  .stat-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    background: var(--ion-card-background, #fff);
-    border-radius: 12px;
-    padding: 12px 16px;
-    flex: 1;
-    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
-    border: 1px solid var(--ion-border-color, #e0e0e0);
+// Metric colour: --m / --m-rgb drive chips, bars, band and legend.
+.m-calories { --m: var(--ion-color-primary); --m-rgb: var(--ion-color-primary-rgb); }
 
-    .stat-value {
-      font-size: 22px;
-      font-weight: 700;
-      color: var(--ion-color-primary);
-    }
+.range button { min-width: 42px; padding: 6px 8px; }
 
-    .stat-label {
-      font-size: 11px;
-      color: var(--ion-color-medium);
-      margin-top: 2px;
-      text-align: center;
-    }
-  }
+.lbl {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ion-color-medium);
 }
 
-.chart-container {
+// Status pills (selectedStatus: on / over / under)
+.pill.on { background: rgba(var(--ion-color-success-rgb), 0.14); color: var(--ion-color-success); }
+.pill.over { background: rgba(var(--ion-color-warning-rgb), 0.16); color: var(--ion-color-warning); }
+
+.hero-skel { height: 136px; }
+.chart-skel { height: 300px; margin-top: 40px; }
+
+// ── Plan score card ──
+.score-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ring {
   position: relative;
-  height: 220px;
-  width: 100%;
+  flex: none;
 
-  &.donut {
-    height: 200px;
+  svg {
+    display: block;
+    transform: rotate(-90deg);
+  }
+
+  circle { fill: none; }
+  .track { stroke: currentColor; opacity: 0.25; }
+
+  .value {
+    stroke: currentColor;
+    stroke-linecap: round;
+    transition: stroke-dasharray 0.5s ease;
   }
 }
 
-.macro-avg-row {
-  display: flex;
-  justify-content: space-around;
-  padding-top: 12px;
+.ring-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
 
-  .macro-avg {
+  b {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+    line-height: 1;
+  }
+
+  span {
+    margin-top: 2px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    opacity: 0.8;
+  }
+}
+
+.score-text {
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  p {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+}
+
+// ── Explore card ──
+.metrics {
+  margin: 0 -16px 14px;
+  padding: 0 16px;
+
+  .chip { flex: none; }
+  .chip.on { border-color: var(--m); background: rgba(var(--m-rgb), 0.12); color: var(--ion-text-color); }
+}
+
+.headline {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+
+  .change {
     display: flex;
     flex-direction: column;
-    align-items: center;
-
-    .avg-label {
-      font-size: 12px;
-      color: var(--ion-color-medium);
-    }
-
-    .avg-value {
-      font-size: 18px;
-      font-weight: 700;
-
-      &.success { color: var(--ion-color-success); }
-      &.warning { color: var(--ion-color-warning); }
-      &.tertiary { color: var(--ion-color-tertiary); }
-    }
+    align-items: flex-end;
+    gap: 4px;
   }
 }
+
+.headline .big {
+  margin-top: 2px;
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+
+  small {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--ion-color-medium);
+  }
+}
+
+.tip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  margin: 14px 0 6px;
+  font-size: 13px;
+
+  b { font-variant-numeric: tabular-nums; }
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+
+  .band { fill: rgba(var(--m-rgb), 0.1); }
+
+  .goal {
+    stroke: var(--ion-color-medium);
+    stroke-dasharray: 3 4;
+    stroke-width: 1;
+  }
+
+  text {
+    font-family: inherit;
+    font-size: 9.5px;
+    font-weight: 600;
+    fill: var(--ion-color-medium);
+  }
+
+  .bar {
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+
+    .hit { fill: transparent; }
+    .cap { fill: var(--ion-color-warning); }
+
+    &.on .body, &.over .body { fill: var(--m); }
+    &.under .body { fill: rgba(var(--m-rgb), 0.42); }
+    &.none .body { fill: var(--app-border); }
+    &.dim { opacity: 0.35; }
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ion-color-medium);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+
+    &.on { background: var(--m); }
+    &.under { background: rgba(var(--m-rgb), 0.42); }
+    &.over { background: linear-gradient(var(--ion-color-warning) 45%, var(--m) 45%); }
+    &.none { background: var(--app-border); }
+  }
+}
+

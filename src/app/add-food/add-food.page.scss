@@ -1,69 +1,93 @@
-.search-section {
-  padding: 8px;
+// Add / edit food on the shared UI kit (src/theme/ui.scss). Colours come only from theme variables.
 
-  .search-spinner {
-    display: block;
-    margin: 20px auto;
+.tabs { margin-bottom: 14px; }
+
+.search-box .clear {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ion-color-medium);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.result-skel { height: 58px; margin-top: 10px; }
+
+.shortcut { margin-top: 18px; }
+
+.caption .opt {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.fetched { margin-bottom: -6px; }
+
+.field {
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 7px;
+    border-radius: 50%;
+    background: var(--m);
+    vertical-align: 1px;
   }
 
-  .empty-search {
-    text-align: center;
-    padding: 20px;
+  .chev { margin-left: -6px; }
+}
+
+.save,
+.add-all { margin-top: 18px; }
+
+.hint {
+  margin: 8px 4px 14px;
+  font-size: 12.5px;
+  color: var(--ion-color-medium);
+}
+
+.btn ion-spinner {
+  width: 18px;
+  height: 18px;
+  --color: #fff;
+}
+
+.ai-error { margin-top: 12px; }
+
+.ai-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+
+  .t-kcal {
+    font-size: 13px;
+    font-weight: 600;
     color: var(--ion-color-medium);
+
+    b { font-size: 22px; font-weight: 800; color: var(--ion-text-color); font-variant-numeric: tabular-nums; }
+  }
+
+  .t-macros {
+    display: flex;
+    gap: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    span { display: inline-flex; align-items: center; gap: 4px; }
+    i { width: 7px; height: 7px; border-radius: 50%; background: var(--m); }
   }
 }
 
-.manual-section {
-  .auto-badge {
-    display: flex;
-    justify-content: center;
-    padding: 12px 0 0;
-  }
-
-  .save-area {
-    padding: 16px;
-  }
+.icon-btn.ghost {
+  background: none;
+  color: var(--ion-color-medium);
 }
 
-.ai-section {
-  padding: 8px;
-
-  .ai-input-area {
-    padding: 8px 0;
-
-    ion-button {
-      margin-top: 12px;
-    }
-  }
-
-  .ai-spinner {
-    display: block;
-    margin: 20px auto;
-  }
-
-  .ai-error {
-    display: flex;
-    justify-content: center;
-    padding: 12px 0;
-  }
-
-  .ai-summary {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px;
-    padding: 12px 0;
-  }
-
-  .ai-results {
-    ion-list {
-      border-radius: 16px;
-      overflow: hidden;
-      border: 1px solid var(--ion-border-color, transparent);
-    }
-  }
-
-  .ai-actions {
-    padding: 16px 0;
-  }
-}
+.ai-items .row { padding-right: 6px; gap: 6px; }

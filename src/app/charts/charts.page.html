@@ -1,98 +1,137 @@
-<ion-header [translucent]="true">
-  <ion-toolbar>
-    <ion-title>Analytics</ion-title>
-  </ion-toolbar>
-</ion-header>
+<ion-content class="ui-page">
+  <div class="page">
+    <header class="page-head">
+      <div class="tt">
+        <h1 class="page-title">Trends</h1>
+        <div class="page-sub">Last {{ range === 7 ? '7 days' : range + ' days' }}</div>
+      </div>
+      <div class="page-actions">
+        <div class="segmented inline range" role="radiogroup" aria-label="Date range">
+          <button
+            type="button"
+            *ngFor="let r of ranges"
+            role="radio"
+            [attr.aria-checked]="range === r.value"
+            [class.on]="range === r.value"
+            (click)="setRange(r.value)">
+            {{ r.label }}
+          </button>
+        </div>
+      </div>
+    </header>
 
-<ion-content [fullscreen]="true">
-  <!-- Range Selector -->
-  <ion-segment [(ngModel)]="range" (ionChange)="onRangeChange()">
-    <ion-segment-button value="7">
-      <ion-label>7 Days</ion-label>
-    </ion-segment-button>
-    <ion-segment-button value="14">
-      <ion-label>14 Days</ion-label>
-    </ion-segment-button>
-    <ion-segment-button value="30">
-      <ion-label>30 Days</ion-label>
-    </ion-segment-button>
-  </ion-segment>
+    <!-- Loading -->
+    <ng-container *ngIf="!loaded">
+      <div class="skeleton hero-skel"></div>
+      <div class="skeleton chart-skel"></div>
+    </ng-container>
 
-  <!-- Quick Stats -->
-  <div class="stats-row">
-    <div class="stat-card">
-      <span class="stat-value">{{ totalDaysLogged }}</span>
-      <span class="stat-label">Days Logged</span>
+    <!-- Nothing logged in this period -->
+    <div class="empty" *ngIf="loaded && loggedCount === 0">
+      <span class="empty-icon"><ion-icon name="bar-chart-outline"></ion-icon></span>
+      <h3>No meals logged in the last {{ periodWord }}</h3>
+      <p>Log a few days of meals and your trends, plan score and streak show up here.</p>
+      <button type="button" class="btn" (click)="goToToday()"><ion-icon name="add"></ion-icon>Log a meal</button>
     </div>
-    <div class="stat-card">
-      <span class="stat-value">{{ avgCalories }}</span>
-      <span class="stat-label">Avg Calories</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-value">{{ daysOnGoal }}</span>
-      <span class="stat-label">On Target</span>
-    </div>
+
+    <ng-container *ngIf="loaded && loggedCount > 0">
+      <!-- Plan score -->
+      <section class="hero score-card">
+        <div class="ring" [style.width.px]="ringSize" [style.height.px]="ringSize">
+          <svg [attr.width]="ringSize" [attr.height]="ringSize" aria-hidden="true">
+            <circle class="track" [attr.cx]="ringSize / 2" [attr.cy]="ringSize / 2" [attr.r]="ringRadius" [attr.stroke-width]="ringStroke" />
+            <circle class="value" [attr.cx]="ringSize / 2" [attr.cy]="ringSize / 2" [attr.r]="ringRadius" [attr.stroke-width]="ringStroke" [attr.stroke-dasharray]="ringDash" />
+          </svg>
+          <div class="ring-label"><b>{{ score }}</b><span>score</span></div>
+        </div>
+        <div class="score-text">
+          <h2>{{ scoreLabel }}</h2>
+          <p class="hm">How closely you followed your plan this {{ periodWord }}: calories in range, protein goal, and days logged.</p>
+        </div>
+      </section>
+
+      <h3 class="caption">Explore</h3>
+      <section class="card" [ngClass]="'m-' + metric">
+        <div class="chips scroll metrics" role="radiogroup" aria-label="Metric">
+          <button
+            type="button"
+            *ngFor="let m of metrics"
+            class="chip"
+            [ngClass]="'m-' + m.id"
+            role="radio"
+            [attr.aria-checked]="metric === m.id"
+            [class.on]="metric === m.id"
+            (click)="setMetric(m.id)">
+            <i></i>{{ m.label }}
+          </button>
+        </div>
+
+        <div class="headline">
+          <div>
+            <span class="lbl">Daily average · {{ periodWord }}</span>
+            <div class="big">{{ average | number: '1.0-0' }} <small>{{ metricInfo.unit }}</small></div>
+          </div>
+          <div class="change" *ngIf="change !== null">
+            <span class="pill">{{ change > 0 ? '↑' : change < 0 ? '↓' : '±' }} {{ change < 0 ? -change : change }}%</span>
+            <span class="lbl">vs previous</span>
+          </div>
+        </div>
+
+        <div class="tip" aria-live="polite">
+          <ng-container *ngIf="selectedDay as d; else tapHint">
+            <span>{{ dayLabel(d.date) }}</span>
+            <span *ngIf="d.logged">
+              <b>{{ $any(d)[metric] | number }}</b> {{ metricInfo.unit }}
+              <span class="pill" [ngClass]="selectedStatus">{{ selectedStatus === 'on' ? 'On target' : selectedStatus === 'over' ? 'Over' : 'Under' }}</span>
+            </span>
+            <span class="muted" *ngIf="!d.logged">Not logged</span>
+          </ng-container>
+          <ng-template #tapHint><span class="muted">Tap a bar for details</span></ng-template>
+        </div>
+
+        <svg class="chart" [attr.viewBox]="'0 0 ' + chart.w + ' ' + chart.h" role="img" [attr.aria-label]="metricInfo.label + ' per day'">
+          <rect class="band" x="0" [attr.y]="bandY" [attr.width]="chart.w" [attr.height]="bandH" rx="4" />
+          <line class="goal" x1="0" [attr.x2]="chart.w" [attr.y1]="goalY" [attr.y2]="goalY" />
+          <text class="goal-text" [attr.x]="chart.w" [attr.y]="goalY - 4" text-anchor="end">Goal {{ goalFor | number }}</text>
+          <g
+            *ngFor="let b of bars; let i = index"
+            class="bar"
+            [ngClass]="b.cls"
+            [class.dim]="selected !== null && selected !== i"
+            (click)="select(i)">
+            <rect class="body" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.h" [attr.rx]="b.r" />
+            <rect class="cap" *ngIf="b.capH > 0" [attr.x]="b.x" [attr.y]="b.y" [attr.width]="b.w" [attr.height]="b.capH + b.r" [attr.rx]="b.r" />
+            <rect class="hit" [attr.x]="b.x - 2" y="0" [attr.width]="b.w + 4" [attr.height]="chart.h" />
+          </g>
+          <text *ngFor="let l of labels" class="axis" [attr.x]="l.x" [attr.y]="chart.h - 3" text-anchor="middle">{{ l.text }}</text>
+        </svg>
+
+        <div class="legend">
+          <span><i class="on"></i>On target</span>
+          <span><i class="under"></i>Under</span>
+          <span *ngIf="hasOver"><i class="over"></i>Over</span>
+          <span><i class="none"></i>Not logged</span>
+        </div>
+      </section>
+
+      <h3 class="caption">Highlights</h3>
+      <div class="group">
+        <div class="row">
+          <span class="ri"><ion-icon name="flame"></ion-icon></span>
+          <span class="rl">Logging streak<small>Consecutive days with meals</small></span>
+          <span class="rv">{{ streak }} {{ streak === 1 ? 'day' : 'days' }}</span>
+        </div>
+        <div class="row">
+          <span class="ri"><ion-icon name="checkmark-done"></ion-icon></span>
+          <span class="rl">Days on target<small>Within ±10% of {{ goals.calories | number }} kcal</small></span>
+          <span class="rv">{{ calorieDays }} / {{ loggedCount }}</span>
+        </div>
+        <div class="row">
+          <span class="ri tone-protein"><ion-icon name="barbell-outline"></ion-icon></span>
+          <span class="rl">Avg protein<small>Goal {{ goals.protein }} g · hit on {{ proteinDays }} of {{ loggedCount }} days</small></span>
+          <span class="rv">{{ proteinAverage | number: '1.0-0' }} g</span>
+        </div>
+      </div>
+    </ng-container>
   </div>
-
-  <!-- Calorie Chart -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="flame-outline" color="danger"></ion-icon>
-        Daily Calories
-      </ion-card-title>
-      <ion-card-subtitle>Dashed line = your {{ goals.calories }} cal goal</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      <div class="chart-container">
-        <canvas #calorieChart></canvas>
-      </div>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- Macro Trends Chart -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="trending-up-outline" color="primary"></ion-icon>
-        Macro Trends
-      </ion-card-title>
-      <ion-card-subtitle>Protein, Carbs & Fat over time</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      <div class="chart-container">
-        <canvas #macroChart></canvas>
-      </div>
-    </ion-card-content>
-  </ion-card>
-
-  <!-- Macro Split Donut -->
-  <ion-card>
-    <ion-card-header>
-      <ion-card-title>
-        <ion-icon name="pie-chart-outline" color="tertiary"></ion-icon>
-        Average Macro Split
-      </ion-card-title>
-      <ion-card-subtitle>Calorie distribution from macros</ion-card-subtitle>
-    </ion-card-header>
-    <ion-card-content>
-      <div class="chart-container donut">
-        <canvas #macroAvgChart></canvas>
-      </div>
-      <div class="macro-avg-row">
-        <div class="macro-avg">
-          <span class="avg-label">Protein</span>
-          <span class="avg-value success">{{ avgProtein }}g</span>
-        </div>
-        <div class="macro-avg">
-          <span class="avg-label">Carbs</span>
-          <span class="avg-value warning">{{ avgCarbs }}g</span>
-        </div>
-        <div class="macro-avg">
-          <span class="avg-label">Fat</span>
-          <span class="avg-value tertiary">{{ avgFat }}g</span>
-        </div>
-      </div>
-    </ion-card-content>
-  </ion-card>
 </ion-content>

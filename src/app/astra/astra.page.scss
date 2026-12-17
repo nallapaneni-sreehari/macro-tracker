@@ -1,58 +1,13 @@
-// ── Header ──
-ion-toolbar {
-  --background: var(--ion-background-color);
-  --border-width: 0;
+// Milo chat on the shared UI kit (src/theme/ui.scss). Colours come only from theme variables.
+
+.milo-header {
+  background: var(--ion-background-color);
+
+  .page-head { padding: 18px 16px 10px; }
 }
 
-ion-header {
-  ion-button[fill="clear"] {
-    --color: var(--ion-text-color);
-    --color-hover: var(--ion-color-primary);
+ion-content { --background: var(--ion-background-color); }
 
-    ion-icon {
-      font-size: 22px;
-    }
-  }
-}
-
-.astra-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.astra-avatar-sm {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--ion-color-primary-gradient, linear-gradient(135deg, var(--ion-color-primary), var(--ion-color-primary-tint)));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-
-  ion-icon {
-    font-size: 17px;
-    color: #fff;
-  }
-}
-
-.title-name {
-  display: block;
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1.1;
-  color: var(--ion-text-color);
-}
-
-.title-sub {
-  display: block;
-  font-size: 11px;
-  color: var(--ion-color-medium);
-  font-weight: 400;
-}
-
-// ── Chat scroll ──
 .chat-scroll {
   height: 100%;
   overflow-y: auto;
@@ -81,7 +36,7 @@ ion-header {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: linear-gradient(135deg, var(--ion-color-primary), var(--ion-color-primary-tint));
+  background: var(--theme-gradient);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -96,23 +51,23 @@ ion-header {
 
 // ── Bubbles ──
 .bubble {
-  max-width: 78%;
+  max-width: 84%;
   padding: 10px 14px;
   border-radius: 18px;
   font-size: 14px;
   line-height: 1.55;
 
   &.bubble-assistant {
-    background: var(--ion-card-background, rgba(var(--ion-color-primary-rgb), 0.1));
-    border: 1px solid rgba(var(--ion-color-primary-rgb), 0.15);
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
     color: var(--ion-text-color);
-    border-bottom-left-radius: 4px;
+    border-bottom-left-radius: 6px;
   }
 
   &.bubble-user {
-    background: var(--ion-color-primary);
+    background: var(--theme-gradient);
     color: #fff;
-    border-bottom-right-radius: 4px;
+    border-bottom-right-radius: 6px;
   }
 
   // Bold markdown
@@ -146,75 +101,57 @@ ion-header {
 // ── Suggestions ──
 .suggestions-wrap {
   padding: 0 16px 12px;
+
+  .caption { margin-top: 4px; }
+  .chip { white-space: normal; text-align: left; }
 }
 
-.suggestions-label {
-  font-size: 12px;
-  color: var(--ion-color-medium);
-  margin: 0 0 8px;
-}
-
-.suggestions-scroll {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.suggestion-chip {
-  background: var(--ion-card-background, rgba(var(--ion-color-primary-rgb), 0.08));
-  border: 1px solid rgba(var(--ion-color-primary-rgb), 0.2);
-  color: var(--ion-color-primary);
-  border-radius: 20px;
-  padding: 6px 14px;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.15s;
-
-  &:active {
-    background: rgba(var(--ion-color-primary-rgb), 0.18);
-  }
-}
-
-// ── Footer input ──
+// ── Composer ──
 ion-footer {
   background: var(--ion-background-color);
-  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--ion-border-color, rgba(var(--ion-color-primary-rgb), 0.1));
+  padding: 8px 12px calc(10px + var(--ion-safe-area-bottom, 0px));
 }
 
-.input-bar {
+.composer {
   display: flex;
   align-items: center;
   gap: 8px;
-}
+  padding: 6px 6px 6px 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 999px;
+  background: var(--app-surface);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
 
-.input-item {
-  flex: 1;
-  --background: var(--ion-card-background, rgba(var(--ion-color-primary-rgb), 0.06));
-  --border-radius: 14px;
-  --padding-start: 14px;
-  --inner-padding-end: 10px;
-  border: 1px solid rgba(var(--ion-color-primary-rgb), 0.18);
-  border-radius: 14px;
-}
+  &:focus-within { border-color: var(--ion-color-primary); }
 
-.chat-input {
-  --color: var(--ion-text-color);
-  --placeholder-color: var(--ion-color-medium);
-  font-size: 14px;
-}
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    color: var(--ion-text-color);
+    font: inherit;
+    font-size: 15px;
+    outline: none;
 
-.send-btn {
-  --background: var(--ion-color-primary);
-  --border-radius: 12px;
-  --padding-start: 0;
-  --padding-end: 0;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-
-  ion-icon {
-    font-size: 20px;
+    &::placeholder { color: var(--ion-color-medium); }
   }
+}
+
+.send {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--theme-gradient);
+  color: #fff;
+  font-size: 19px;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+
+  &:active { transform: scale(0.94); }
+  &:disabled { opacity: 0.4; cursor: default; }
 }

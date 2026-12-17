@@ -26,6 +26,11 @@ export class ToastBarComponent implements OnInit, OnDestroy {
     this.toastService.dismiss(id);
   }
 
+  runAction(t: ToastItem): void {
+    t.action?.handler();
+    this.toastService.dismiss(t.id);
+  }
+
   iconFor(variant: ToastItem['variant']): string {
     const map: Record<string, string> = {
       success: 'checkmark-circle',

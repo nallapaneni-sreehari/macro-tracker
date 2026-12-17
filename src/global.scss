@@ -1,3 +1,6 @@
+/* Shared UI kit: design system A "Calm Grouped" (src/theme/ui.scss) */
+@use "theme/ui";
+
 /*
  * App Global CSS
  * ----------------------------------------------------------------------------
@@ -99,8 +102,13 @@ ion-card {
   overflow: hidden;
 }
 
+body.mode-dark ion-card,
+body.theme-midnight ion-card {
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3), 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
 @media (prefers-color-scheme: dark) {
-  ion-card {
+  body:not(.mode-light) ion-card {
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3), 0 1px 4px rgba(0, 0, 0, 0.2);
   }
 }
@@ -218,7 +226,7 @@ ion-button[fill="solid"] {
   --background: var(--theme-gradient, var(--ion-color-primary));
   --background-activated: var(--ion-color-primary-shade);
   --box-shadow: 0 4px 14px var(--theme-glow, rgba(0, 0, 0, 0.15)), 0 1px 3px rgba(0, 0, 0, 0.08);
-  --color: #fff;
+  --color: var(--app-on-gradient, #fff);
 }
 
 ion-button:not([fill]):active,
@@ -427,8 +435,9 @@ ion-loading .loading-wrapper {
   --box-shadow: none;
 }
 
-/* ── Add Meal modal: auto-height bottom sheet (theme-agnostic) ── */
-.add-meal-sheet-modal {
+/* ── Auto-height bottom sheets (Add Meal, Settings detail) — theme-agnostic ── */
+.add-meal-sheet-modal,
+.settings-sheet {
   --height: auto;
   --border-radius: 24px 24px 0 0;
   --background: var(--ion-background-color);
@@ -442,3 +451,6 @@ ion-loading .loading-wrapper {
   align-items: flex-end;
 }
 
+
+/* The web download banner pushes the app down instead of covering it. */
+html body ion-app.ion-page { top: var(--app-banner-h, 0px); }

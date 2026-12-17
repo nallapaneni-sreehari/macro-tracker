@@ -1,337 +1,132 @@
-.date-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 0;
-  gap: 4px;
-}
+// Today: calorie hero, macro tiles, meals and water, on the shared UI kit
+// (src/theme/ui.scss). Colours come only from theme variables.
 
-// ── Summary card ──────────────────────────────────────────────────────────────
-.summary-card {
-  margin: 8px 16px 12px;
-  padding: 20px;
-  background: var(--ion-card-background);
-  border-radius: 20px;
-  border: 1px solid rgba(var(--ion-color-primary-rgb), 0.12);
-}
+.page-sub ion-icon { margin-top: 1px; }
 
-// Header row
-.summary-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 20px;
-}
-
-.summary-title {
-  font-size: 17px;
-  font-weight: 800;
-  margin: 0 0 2px;
-  color: var(--ion-text-color);
-}
-
-.summary-sub {
-  font-size: 12px;
-  color: var(--ion-color-medium);
-  margin: 0;
-}
-
-// Status badge
-.status-badge {
+.back-today {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
+  gap: 5px;
+  margin: -4px 0 12px 2px;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ui-primary-soft);
+  color: var(--ion-color-primary);
+  font: inherit;
+  font-size: 12.5px;
   font-weight: 700;
-  padding: 5px 10px;
-  border-radius: 20px;
-  white-space: nowrap;
+  cursor: pointer;
 
-  ion-icon { font-size: 13px; }
-
-  &.badge-info {
-    background: rgba(var(--ion-color-primary-rgb), 0.12);
-    color: var(--ion-color-primary);
-  }
-  &.badge-warning {
-    background: rgba(var(--ion-color-warning-rgb), 0.15);
-    color: var(--ion-color-warning-shade);
-  }
-  &.badge-success {
-    background: rgba(var(--ion-color-success-rgb), 0.15);
-    color: var(--ion-color-success-shade);
-  }
+  ion-icon { font-size: 14px; }
 }
 
-// ── Calorie ring ──────────────────────────────────────────────────────────────
-.calorie-ring-wrap {
+// ── Calorie hero ──
+.kcal-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.ring {
   position: relative;
-  width: 160px;
-  height: 160px;
-  margin: 0 auto 24px;
+  flex: none;
+  width: 118px;
+  height: 118px;
+
+  svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+  circle { fill: none; stroke-width: 10; }
+  .ring-track { stroke: rgba(255, 255, 255, 0.25); }
+  .ring-fill { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
 }
 
-.calorie-ring {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-
-  .ring-track {
-    fill: none;
-    stroke: rgba(var(--ion-color-primary-rgb), 0.10);
-    stroke-width: 10;
-    stroke-linecap: round;
-  }
-
-  .ring-fill {
-    fill: none;
-    stroke: url(#calorieGrad);
-    stroke-width: 10;
-    stroke-linecap: round;
-    transition: stroke-dashoffset 0.7s cubic-bezier(.4, 0, .2, 1);
-
-    &.ring-over {
-      stroke: var(--ion-color-danger);
-    }
-  }
-}
-
-.ring-center {
+.ring-c {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  pointer-events: none;
-}
-
-.ring-value {
-  font-size: 28px;
-  font-weight: 900;
-  line-height: 1;
-  color: var(--ion-text-color);
-  letter-spacing: -1px;
-}
-
-.ring-unit {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ion-color-medium);
-  margin-top: 1px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.ring-remaining {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--ion-color-primary);
-  margin-top: 4px;
-
-  &.ring-over-text { color: var(--ion-color-danger); }
-}
-
-.ring-goal-label {
-  font-size: 10px;
-  color: var(--ion-color-medium);
-  margin-top: 1px;
-}
-
-// ── Macro grid ────────────────────────────────────────────────────────────────
-.macro-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 10px;
+  place-content: center;
+  text-align: center;
 
-  @media (min-width: 400px) {
-    grid-template-columns: 1fr 1fr;
+  b { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; line-height: 1; font-variant-numeric: tabular-nums; }
+  span {
+    margin-top: 3px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ui-hero-muted);
   }
 }
 
-.macro-tile {
-  background: rgba(var(--ion-color-primary-rgb), 0.05);
-  border: 1px solid rgba(var(--ion-color-primary-rgb), 0.10);
-  border-radius: 14px;
-  padding: 12px 12px 10px;
-  min-width: 0; // prevent grid blowout
-  overflow: hidden;
+.kcal-side {
+  min-width: 0;
+
+  .big { margin-top: 8px; }
+  .goal-line { margin-top: 4px; font-size: 13px; line-height: 1.35; }
+  .meals-line { margin-top: 2px; font-size: 12.5px; line-height: 1.35; }
 }
 
-.macro-tile-top {
+.hero-skel { height: 150px; }
+
+// ── Meals ──
+.caption .hint {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.meal {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &:active { background: rgba(var(--ion-color-primary-rgb), 0.06); }
+
+  &.done {
+    .ri { background: rgba(var(--ion-color-success-rgb), 0.14); color: var(--ion-color-success); }
+  }
+}
+
+.check {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--ion-color-medium);
+  font-size: 23px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &.on { color: var(--ion-color-success); }
+  &:active { transform: scale(0.9); }
+}
+
+// ── Water ──
+.water {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 12px;
+  padding: 12px 14px;
 }
 
-// Icon pill
-.macro-icon-wrap {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-
-  ion-icon { font-size: 15px; color: #fff; }
-
-  &.protein-wrap { background: linear-gradient(135deg, #00b894, #00cec9); }
-  &.carbs-wrap   { background: linear-gradient(135deg, #fdcb6e, #e17055); }
-  &.fat-wrap     { background: linear-gradient(135deg, #a29bfe, #6c5ce7); }
-  &.fiber-wrap   { background: linear-gradient(135deg, #55efc4, #00b894); }
-}
-
-.macro-tile-info {
+.water-main {
   flex: 1;
   min-width: 0;
-}
-
-.macro-tile-name {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ion-color-medium);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  line-height: 1;
-  margin-bottom: 2px;
-}
-
-.macro-tile-values {
-  display: flex;
-  align-items: baseline;
-  gap: 2px;
-}
-
-.mtv-cur {
-  font-size: 15px;
-  font-weight: 800;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ion-text-color);
-  flex-shrink: 0;
-}
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 
-.mtv-sep, .mtv-goal {
-  font-size: 12px;
-  color: var(--ion-color-medium);
-}
-
-// % badge
-.macro-pct {
-  font-size: 11px;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 8px;
-  flex-shrink: 0;
-
-  &.protein-pct { background: rgba(0, 184, 148, 0.15); color: #00b894; }
-  &.carbs-pct   { background: rgba(253, 203, 110, 0.2); color: #c5880a; }
-  &.fat-pct     { background: rgba(108, 92, 231, 0.15); color: #6c5ce7; }
-  &.fiber-pct   { background: rgba(85, 239, 196, 0.2);  color: #00a381; }
-}
-
-// Progress bar
-.macro-bar-track {
-  height: 5px;
-  background: rgba(var(--ion-color-primary-rgb), 0.10);
-  border-radius: 99px;
-  overflow: hidden;
-}
-
-.macro-bar-fill {
-  height: 100%;
-  border-radius: 99px;
-  transition: width 0.6s cubic-bezier(.4, 0, .2, 1);
-  max-width: 100%;
-
-  &.protein-fill { background: linear-gradient(90deg, #00b894, #00cec9); }
-  &.carbs-fill   { background: linear-gradient(90deg, #fdcb6e, #e17055); }
-  &.fat-fill     { background: linear-gradient(90deg, #a29bfe, #6c5ce7); }
-  &.fiber-fill   { background: linear-gradient(90deg, #55efc4, #00b894); }
-}
-
-
-.water-card {
-  margin: 8px 16px;
-
-  .water-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .water-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 500;
-
-    ion-icon {
-      font-size: 20px;
-    }
-  }
-
-  .water-controls {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-
-    .water-count {
-      font-weight: 600;
-      min-width: 80px;
-      text-align: center;
-      cursor: pointer;
-      border-bottom: 1px dashed var(--ion-color-primary);
-      color: var(--ion-color-primary);
-      padding: 2px 4px;
-      border-radius: 4px;
-    }
-  }
-}
-
-.meals-section {
-  padding: 0 16px 16px;
-
-  .section-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-
-    h2 {
-      font-size: 20px;
-      font-weight: 600;
-      margin: 12px 0 8px;
-    }
-  }
-
-  ion-list {
-    border-radius: 16px;
-    overflow: hidden;
-    border: 1px solid var(--ion-border-color, transparent);
-  }
-}
-
-.completed-meal {
-  opacity: 0.6;
-
-  h2 {
-    text-decoration: line-through;
-  }
-}
-
-.empty-state {
-  text-align: center;
-  padding: 40px 20px;
-
-  ion-icon {
-    font-size: 64px;
-    margin-bottom: 12px;
-  }
-
-  p {
-    color: var(--ion-color-medium);
-    font-size: 16px;
-  }
+  b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  span.muted { font-size: 13px; font-weight: 600; }
+  .meter { display: block; }
 }
