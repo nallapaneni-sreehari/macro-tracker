@@ -6,6 +6,8 @@ import { TodayPage } from './today.page';
 import { AstraPageModule } from '../astra/astra.module';
 import { AddMealSheetModule } from '../components/add-meal-sheet/add-meal-sheet.module';
 import { WaterTrackModule } from '../components/water-track/water-track.module';
+import { QuickFabModule } from '../components/quick-fab/quick-fab.module';
+import { ScanFoodPageModule } from '../scan-food/scan-food.module';
 
 import { TodayPageRoutingModule } from './today-routing.module';
 
@@ -18,6 +20,8 @@ import { TodayPageRoutingModule } from './today-routing.module';
     AstraPageModule,
     AddMealSheetModule,
     WaterTrackModule,
+    QuickFabModule,
+    ScanFoodPageModule,
   ],
   declarations: [TodayPage]
 })

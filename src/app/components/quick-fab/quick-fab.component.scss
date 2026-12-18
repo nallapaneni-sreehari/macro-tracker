@@ -1,0 +1,110 @@
+// Speed dial (design F1). Placed with slot="fixed" inside Today's ion-content,
+// so it floats above the page and stays clear of the tab bar.
+
+:host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 8, 20, 0.45);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity 0.2s;
+
+  &.show { opacity: 1; pointer-events: auto; }
+}
+
+.fab {
+  position: absolute;
+  right: 18px;
+  bottom: calc(18px + var(--ion-safe-area-bottom, 0px));
+  width: 60px;
+  height: 60px;
+  border: 0;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 30px;
+  background: var(--theme-gradient, var(--ion-color-primary));
+  box-shadow: 0 10px 24px rgba(var(--ion-color-primary-rgb), 0.45), 0 2px 6px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s;
+
+  &:active { transform: scale(0.94); }
+
+  ion-icon { transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1); }
+  &.open ion-icon { transform: rotate(45deg); }
+}
+
+.actions {
+  position: absolute;
+  right: 23px;
+  bottom: calc(92px + var(--ion-safe-area-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+
+  &.show .action {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ion-text-color);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(14px) scale(0.9);
+  transition: opacity 0.2s, transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1);
+  -webkit-tap-highlight-color: transparent;
+
+  &:nth-child(2) { transition-delay: 0.04s; }
+
+  .label {
+    background: var(--app-surface);
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+    text-align: right;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+
+    small { display: block; font-size: 11px; font-weight: 600; color: var(--ion-color-medium); }
+  }
+
+  .ic {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+    background: var(--app-surface);
+    color: var(--ion-color-primary);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  }
+
+  &:active .ic { transform: scale(0.94); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action, .scrim, .fab ion-icon { transition: none; }
+}

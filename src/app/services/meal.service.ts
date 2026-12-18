@@ -118,6 +118,14 @@ export class MealService {
     await this.saveLog(log);
   }
 
+  /** Put a removed meal back where it was (for Undo). */
+  async restoreMeal(date: string, meal: Meal, index: number): Promise<void> {
+    const log = await this.loadDay(date);
+    if (log.meals.some((m) => m.id === meal.id)) return;
+    log.meals.splice(Math.max(0, Math.min(index, log.meals.length)), 0, meal);
+    await this.saveLog(log);
+  }
+
   async toggleMealComplete(date: string, mealId: string): Promise<void> {
     const log = await this.loadDay(date);
     const meal = log.meals.find((m) => m.id === mealId);
@@ -236,6 +244,40 @@ export class MealService {
       t.name = name;
       await this.storage.set(this.TEMPLATES_KEY, templates);
     }
+  }
+
+  /**
+   * Add items to a meal on a date: the meal with `mealId`, else the first meal with that name
+   * (case-insensitive), else a new meal. Returns what is needed to undo it.
+   */
+  async addItemsToMeal(
+    date: string,
+    target: { mealId?: string; name: string; icon?: string },
+    items: FoodItem[],
+  ): Promise<{ mealId: string; itemIds: string[]; createdMeal: boolean }> {
+    const log = await this.loadDay(date);
+    let meal =
+      (target.mealId && log.meals.find((m) => m.id === target.mealId)) ||
+      log.meals.find((m) => m.name.toLowerCase() === target.name.toLowerCase());
+    const createdMeal = !meal;
+    if (!meal) {
+      meal = { id: generateId(), name: target.name, icon: target.icon || 'restaurant-outline', items: [], completed: false };
+      log.meals.push(meal);
+    }
+    const added = items.map((i) => ({ ...i, id: generateId() }));
+    meal.items.push(...added);
+    await this.saveLog(log);
+    return { mealId: meal.id, itemIds: added.map((i) => i.id), createdMeal };
+  }
+
+  /** Undo addItemsToMeal. */
+  async undoAddItems(date: string, added: { mealId: string; itemIds: string[]; createdMeal: boolean }): Promise<void> {
+    const log = await this.loadDay(date);
+    const meal = log.meals.find((m) => m.id === added.mealId);
+    if (!meal) return;
+    meal.items = meal.items.filter((i) => !added.itemIds.includes(i.id));
+    if (added.createdMeal && !meal.items.length) log.meals = log.meals.filter((m) => m.id !== meal.id);
+    await this.saveLog(log);
   }
 
   /** Add a copy of a meal (from any day or a template) to a date; returns the new meal for undo. */

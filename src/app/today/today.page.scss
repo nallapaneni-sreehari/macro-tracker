@@ -106,3 +106,72 @@
   &.on { color: var(--ion-color-success); }
   &:active { transform: scale(0.9); }
 }
+
+// Swipe-left actions (Template · Delete) under each meal row
+.swipe {
+  position: relative;
+  overflow: hidden;
+
+  // The rows now sit inside wrappers, so draw the inset dividers here.
+  & + &::before,
+  & + .row.add::before {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 56px;
+    right: 0;
+    border-top: 1px solid var(--app-border);
+    pointer-events: none;
+  }
+
+  > .row.meal {
+    z-index: 1;
+    background: var(--app-surface);
+    touch-action: pan-y;
+    transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1), background 0.12s ease;
+    will-change: transform;
+
+    // Keep the row opaque when pressed so the actions don't show through.
+    &:active { background: linear-gradient(rgba(var(--ion-color-primary-rgb), 0.06), rgba(var(--ion-color-primary-rgb), 0.06)), var(--app-surface); }
+  }
+
+  &.dragging > .row.meal { transition: none; }
+  &.open > .row.meal { box-shadow: 6px 0 14px -10px rgba(0, 0, 0, 0.35); }
+}
+
+.swipe + .row.add { position: relative; }
+
+.acts {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+}
+
+.act {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  padding: 0;
+  color: #fff;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  ion-icon { font-size: 20px; }
+  &:active { filter: brightness(0.92); }
+  &:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+  &.tpl { background: var(--ion-color-primary); color: var(--ion-color-primary-contrast, #fff); }
+  &.del { background: #e5484d; }
+}
+
+// Room under the last card for the floating speed dial
+.today-page .page { padding-bottom: calc(100px + var(--ion-safe-area-bottom, 0px)); }

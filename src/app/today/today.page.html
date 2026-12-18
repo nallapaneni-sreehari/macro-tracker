@@ -1,4 +1,7 @@
-<ion-content class="ui-page">
+<ion-content class="ui-page today-page">
+  <!-- Speed dial: Scan meal / Ask Milo -->
+  <app-quick-fab slot="fixed" (scan)="openScan()" (milo)="openAstra()"></app-quick-fab>
+
   <div class="page">
     <header class="page-head">
       <div class="tt">
@@ -13,9 +16,6 @@
         </button>
         <button type="button" class="icon-btn" aria-label="Next day" (click)="goDay(1)" [disabled]="isToday">
           <ion-icon name="chevron-forward"></ion-icon>
-        </button>
-        <button type="button" class="icon-btn accent" aria-label="Ask Milo" (click)="openAstra()">
-          <ion-icon name="sparkles"></ion-icon>
         </button>
       </div>
     </header>
@@ -76,16 +76,45 @@
     </div>
 
     <!-- Meals -->
-    <h3 class="caption">Meals <span class="hint" *ngIf="log && log.meals.length">Hold a meal to rename</span></h3>
+    <h3 class="caption">Meals <span class="hint" *ngIf="log && log.meals.length">Swipe left for options · hold to rename</span></h3>
     <div class="group meals">
       <div
-        *ngFor="let meal of log?.meals"
+        *ngFor="let meal of log?.meals; trackBy: trackMeal"
+        class="swipe"
+        [class.open]="openMealId === meal.id"
+        [class.dragging]="dragMealId === meal.id">
+      <div class="acts" [style.width.px]="actionsWidth(meal)">
+        <button
+          *ngIf="meal.items.length"
+          type="button"
+          class="act tpl"
+          [attr.aria-label]="'Save ' + meal.name + ' as template'"
+          [attr.tabindex]="openMealId === meal.id ? 0 : -1"
+          (click)="saveMealTemplate(meal)">
+          <ion-icon name="bookmark-outline"></ion-icon>Template
+        </button>
+        <button
+          type="button"
+          class="act del"
+          [attr.aria-label]="'Delete ' + meal.name"
+          [attr.tabindex]="openMealId === meal.id ? 0 : -1"
+          (click)="confirmDeleteMeal(meal)">
+          <ion-icon name="trash-outline"></ion-icon>Delete
+        </button>
+      </div>
+      <div
         class="row meal"
         [class.done]="meal.completed"
+        [style.transform]="'translateX(' + mealOffset(meal) + 'px)'"
         role="button"
         tabindex="0"
-        (click)="openMeal(meal)"
+        (click)="onMealClick(meal)"
         (keydown.enter)="openMeal(meal)"
+        (keydown.delete)="confirmDeleteMeal(meal)"
+        (pointerdown)="onSwipeDown($event, meal)"
+        (pointermove)="onSwipeMove($event, meal)"
+        (pointerup)="onSwipeEnd($event, meal)"
+        (pointercancel)="onSwipeEnd($event, meal)"
         (touchstart)="onMealTouchStart($event, meal)"
         (touchend)="onMealTouchEnd()"
         (touchmove)="onMealTouchEnd()">
@@ -106,6 +135,7 @@
         <ng-template #addBtn>
           <button type="button" class="mini" (click)="addFoodTo($event, meal)"><ion-icon name="add"></ion-icon>Add</button>
         </ng-template>
+      </div>
       </div>
       <button type="button" class="row add" (click)="addMeal()">
         <ion-icon name="add-circle-outline"></ion-icon>Add meal

@@ -1,0 +1,23 @@
+<div class="scrim" [class.show]="open" (click)="close()" aria-hidden="true"></div>
+
+<div class="actions" [class.show]="open" role="menu" [attr.aria-hidden]="!open">
+  <button type="button" class="action" role="menuitem" [attr.tabindex]="open ? 0 : -1" (click)="pick('scan')">
+    <span class="label">Scan meal<small>Photo → items &amp; macros</small></span>
+    <span class="ic"><ion-icon name="scan-outline"></ion-icon></span>
+  </button>
+  <button type="button" class="action" role="menuitem" [attr.tabindex]="open ? 0 : -1" (click)="pick('milo')">
+    <span class="label">Ask Milo<small>Plan, log, ask anything</small></span>
+    <span class="ic"><ion-icon name="sparkles-outline"></ion-icon></span>
+  </button>
+</div>
+
+<button
+  type="button"
+  class="fab"
+  [class.open]="open"
+  [attr.aria-expanded]="open"
+  [attr.aria-label]="open ? 'Close quick actions' : 'Quick actions: scan a meal or ask Milo'"
+  (click)="toggle()"
+>
+  <ion-icon name="add"></ion-icon>
+</button>

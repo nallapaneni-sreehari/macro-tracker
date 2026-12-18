@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AlertController, LoadingController } from '@ionic/angular';
+import { AlertController, LoadingController, ModalController } from '@ionic/angular';
+import { ScanFoodPage } from '../scan-food/scan-food.page';
 import { MealService } from '../services/meal.service';
 import {
   NutritionApiService,
@@ -69,8 +70,20 @@ export class AddFoodPage implements OnInit {
     private loadingCtrl: LoadingController,
     private mealService: MealService,
     private nutritionApi: NutritionApiService,
-    private aiService: AiService
+    private aiService: AiService,
+    private modalCtrl: ModalController,
   ) {}
+
+  /** Scan food straight into this meal; back to the meal when something was added. */
+  async openScan(): Promise<void> {
+    const modal = await this.modalCtrl.create({
+      component: ScanFoodPage,
+      componentProps: { date: this.date, mealId: this.mealId, mealName: this.mealName },
+    });
+    await modal.present();
+    const { data } = await modal.onWillDismiss();
+    if (data?.added) this.router.navigate(['/tabs/meal', this.date, this.mealId]);
+  }
 
   ngOnInit(): void {}
 

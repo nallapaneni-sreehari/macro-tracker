@@ -348,6 +348,11 @@ ion-alert .alert-button {
   font-weight: 600;
 }
 
+ion-alert .alert-button.alert-danger {
+  color: var(--ion-color-danger);
+  font-weight: 700;
+}
+
 ion-alert input.alert-input {
   color: var(--ion-text-color) !important;
   border-color: var(--ion-border-color, #e0e0e0) !important;

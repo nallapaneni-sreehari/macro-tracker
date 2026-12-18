@@ -1,10 +1,12 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, HostListener, OnInit, OnDestroy } from '@angular/core';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { AlertController, LoadingController, ModalController } from '@ionic/angular';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { MealService } from '../services/meal.service';
 import { AstraPage } from '../astra/astra.page';
+import { ScanFoodPage } from '../scan-food/scan-food.page';
 import { AddMealSheetComponent, AddMealChoice } from '../components/add-meal-sheet/add-meal-sheet.component';
 import { ToastService } from '../services/toast.service';
 import { SettingsService } from '../services/settings.service';
@@ -16,6 +18,8 @@ import {
   MEAL_ICONS,
   calculateDailyMacros,
   calculateMealMacros,
+  generateId,
+  MealTemplate,
   getTodayKey,
   toDateKey,
 } from '../models/nutrition.model';
@@ -39,6 +43,14 @@ export class TodayPage implements OnInit, OnDestroy {
   private subs: Subscription[] = [];
   private waterUpdate$ = new Subject<{ date: string; liters: number }>();
   private longPressTimer: ReturnType<typeof setTimeout> | null = null;
+
+  // Swipe-left actions on meal rows
+  openMealId: string | null = null;
+  dragMealId: string | null = null;
+  private dragX = 0;
+  private swipe: { id: string; x: number; y: number; base: number; axis: 'x' | 'y' | null; pointerId: number; width: number; ticked: boolean } | null = null;
+  private suppressClick = false;
+  private static readonly ACTION_W = 78;
 
   constructor(
     private mealService: MealService,
@@ -77,6 +89,15 @@ export class TodayPage implements OnInit, OnDestroy {
       cssClass: 'astra-modal',
     });
     await modal.present();
+  }
+
+  async openScan(): Promise<void> {
+    const date = this.selectedDate;
+    const modal = await this.modalCtrl.create({ component: ScanFoodPage, componentProps: { date } });
+    await modal.present();
+    const { data } = await modal.onWillDismiss();
+    // Past days are not pushed to the screen automatically, so reload the day that was logged to
+    if (data?.added && date === this.selectedDate) await this.mealService.loadDay(date);
   }
 
   async ionViewWillEnter(): Promise<void> {
@@ -241,6 +262,7 @@ export class TodayPage implements OnInit, OnDestroy {
 
   addFoodTo(event: Event, meal: Meal): void {
     event.stopPropagation();
+    if (this.suppressClick) return;
     this.router.navigate(['/tabs/add-food', this.selectedDate, meal.id]);
   }
 
@@ -250,6 +272,11 @@ export class TodayPage implements OnInit, OnDestroy {
 
   async toggleComplete(event: Event, meal: Meal): Promise<void> {
     event.stopPropagation();
+    if (this.suppressClick) return;
+    if (this.openMealId) {
+      this.openMealId = null;
+      return;
+    }
     await this.mealService.toggleMealComplete(this.selectedDate, meal.id);
   }
 
@@ -265,6 +292,163 @@ export class TodayPage implements OnInit, OnDestroy {
       clearTimeout(this.longPressTimer);
       this.longPressTimer = null;
     }
+  }
+
+  // ── Swipe actions ──
+  trackMeal(_: number, meal: Meal): string {
+    return meal.id;
+  }
+
+  actionsWidth(meal: Meal): number {
+    return (meal.items.length ? 2 : 1) * TodayPage.ACTION_W;
+  }
+
+  mealOffset(meal: Meal): number {
+    if (this.dragMealId === meal.id) return this.dragX;
+    return this.openMealId === meal.id ? -this.actionsWidth(meal) : 0;
+  }
+
+  onSwipeDown(event: PointerEvent, meal: Meal): void {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const width = (event.currentTarget as HTMLElement).offsetWidth;
+    const base = this.openMealId === meal.id ? -this.actionsWidth(meal) : 0;
+    this.swipe = { id: meal.id, x: event.clientX, y: event.clientY, base, axis: null, pointerId: event.pointerId, width, ticked: base !== 0 };
+  }
+
+  onSwipeMove(event: PointerEvent, meal: Meal): void {
+    const s = this.swipe;
+    if (!s || s.id !== meal.id || s.pointerId !== event.pointerId) return;
+    const dx = event.clientX - s.x;
+    const dy = event.clientY - s.y;
+    if (!s.axis) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      s.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (s.axis === 'y') { this.swipe = null; return; }
+      this.onMealTouchEnd(); // a sideways drag is not a long-press
+      (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+      if (this.openMealId && this.openMealId !== meal.id) this.openMealId = null;
+      this.dragMealId = meal.id;
+    }
+    let x = s.base + dx;
+    if (x > 0) x = x / 4; // resist past the resting edge
+    this.dragX = x;
+    const reveal = this.actionsWidth(meal);
+    if (!s.ticked && -x >= reveal) {
+      s.ticked = true;
+      this.tick();
+    } else if (s.ticked && -x < reveal * 0.6) {
+      s.ticked = false;
+    }
+  }
+
+  onSwipeEnd(event: PointerEvent, meal: Meal): void {
+    const s = this.swipe;
+    if (!s || s.id !== meal.id || s.pointerId !== event.pointerId) return;
+    this.swipe = null;
+    if (s.axis !== 'x') return;
+    this.suppressClick = true;
+    setTimeout(() => (this.suppressClick = false), 350);
+    const x = this.dragX;
+    this.dragMealId = null;
+    if (event.type !== 'pointercancel' && -x > s.width * 0.62) {
+      // Full swipe: go straight to the delete confirm.
+      this.openMealId = meal.id;
+      this.confirmDeleteMeal(meal);
+      return;
+    }
+    this.openMealId = -x > this.actionsWidth(meal) * 0.45 ? meal.id : null;
+  }
+
+  onMealClick(meal: Meal): void {
+    if (this.suppressClick) return;
+    if (this.openMealId) {
+      this.openMealId = null; // a tap on an open row just closes it
+      return;
+    }
+    this.openMeal(meal);
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  onDocPointerDown(event: PointerEvent): void {
+    if (!this.openMealId) return;
+    const t = event.target as HTMLElement | null;
+    if (t?.closest('.swipe.open')) return;
+    this.openMealId = null;
+    // A tap on another meal row only closes the open one.
+    if (t?.closest('.swipe')) {
+      this.suppressClick = true;
+      setTimeout(() => (this.suppressClick = false), 450);
+    }
+  }
+
+  async saveMealTemplate(meal: Meal): Promise<void> {
+    this.openMealId = null;
+    if (!meal.items.length) return;
+    try {
+      const template: MealTemplate = { id: generateId(), name: meal.name, icon: meal.icon, items: meal.items.map((i) => ({ ...i })) };
+      await this.mealService.saveTemplate(template);
+      this.success();
+      this.toastService.success(`"${meal.name}" saved as a template`);
+    } catch {
+      this.toastService.error('Could not save the template. Please try again.');
+    }
+  }
+
+  async confirmDeleteMeal(meal: Meal): Promise<void> {
+    if (!meal.items.length) {
+      await this.deleteMeal(meal);
+      return;
+    }
+    const kcal = Math.round(calculateMealMacros(meal).calories);
+    const n = meal.items.length;
+    const day = this.isToday ? 'today' : this.formatDayLabel(this.selectedDate);
+    const alert = await this.alertCtrl.create({
+      header: `Delete ${meal.name}?`,
+      message: `${n} ${n === 1 ? 'item' : 'items'} · ${kcal.toLocaleString()} kcal will be removed from ${day}.`,
+      cssClass: 'confirm-alert',
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Delete', role: 'destructive', cssClass: 'alert-danger' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    if (role === 'destructive') {
+      await this.deleteMeal(meal);
+    } else {
+      this.openMealId = null;
+    }
+  }
+
+  private async deleteMeal(meal: Meal): Promise<void> {
+    const date = this.selectedDate;
+    const index = this.log?.meals.findIndex((m) => m.id === meal.id) ?? -1;
+    this.openMealId = null;
+    try {
+      await this.mealService.removeMeal(date, meal.id);
+    } catch {
+      this.toastService.error('Could not delete the meal. Please try again.');
+      return;
+    }
+    Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
+    this.toastService.success(`${meal.name} deleted`, 5000, {
+      label: 'Undo',
+      handler: async () => {
+        await this.mealService.restoreMeal(date, meal, index < 0 ? Number.MAX_SAFE_INTEGER : index);
+        // restoreMeal reloads that day; switch back if the user moved on to another day.
+        if (date !== this.selectedDate) await this.mealService.loadDay(this.selectedDate);
+        else if (date !== getTodayKey()) await this.mealService.loadDay(date);
+      },
+    });
+    if (date !== getTodayKey()) await this.mealService.loadDay(date);
+  }
+
+  private tick(): void {
+    Haptics.impact({ style: ImpactStyle.Light }).catch(() => navigator.vibrate?.(8));
+  }
+
+  private success(): void {
+    Haptics.notification({ type: NotificationType.Success }).catch(() => {});
   }
 
   async renameMeal(meal: Meal): Promise<void> {
