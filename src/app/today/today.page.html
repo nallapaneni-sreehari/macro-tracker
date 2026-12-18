@@ -114,18 +114,12 @@
 
     <!-- Water -->
     <h3 class="caption">Water</h3>
-    <div class="card water" *ngIf="log">
-      <span class="ri tone-protein"><ion-icon name="water"></ion-icon></span>
-      <button type="button" class="water-main" (click)="setWaterCustom()" aria-label="Set water amount">
-        <b>{{ log.waterIntake | number: '1.1-2' }}</b><span class="muted"> / {{ waterGoal | number: '1.1-2' }} L</span>
-        <span class="meter m-protein"><i [style.width.%]="waterPct"></i></span>
-      </button>
-      <button type="button" class="icon-btn" aria-label="Remove 250 ml" (click)="removeWater()" [disabled]="log.waterIntake <= 0">
-        <ion-icon name="remove"></ion-icon>
-      </button>
-      <button type="button" class="icon-btn accent" aria-label="Add 250 ml" (click)="addWater()">
-        <ion-icon name="add"></ion-icon>
-      </button>
-    </div>
+    <app-water-track
+      *ngIf="log"
+      [liters]="log.waterIntake"
+      [goal]="waterGoal"
+      (litersChange)="setWater($event)"
+      (exact)="setWaterCustom()"
+    ></app-water-track>
   </div>
 </ion-content>

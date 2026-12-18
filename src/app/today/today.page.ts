@@ -148,10 +148,6 @@ export class TodayPage implements OnInit, OnDestroy {
     return meal.items.map((i) => i.name).join(', ');
   }
 
-  get waterPct(): number {
-    if (!this.log || !this.waterGoal) return 0;
-    return Math.min(100, Math.round((this.log.waterIntake / this.waterGoal) * 100));
-  }
 
   goToday(): void {
     this.selectedDate = getTodayKey();
@@ -322,16 +318,10 @@ export class TodayPage implements OnInit, OnDestroy {
     await alert.present();
   }
 
-  addWater(): void {
+  /** From the water tube: saved after the swipe settles (debounced). */
+  setWater(liters: number): void {
     if (this.log) {
-      this.log.waterIntake = Math.max(0, Math.round((this.log.waterIntake + 0.25) * 100) / 100);
-      this.waterUpdate$.next({ date: this.selectedDate, liters: this.log.waterIntake });
-    }
-  }
-
-  removeWater(): void {
-    if (this.log) {
-      this.log.waterIntake = Math.max(0, Math.round((this.log.waterIntake - 0.25) * 100) / 100);
+      this.log.waterIntake = Math.max(0, Math.round(liters * 100) / 100);
       this.waterUpdate$.next({ date: this.selectedDate, liters: this.log.waterIntake });
     }
   }

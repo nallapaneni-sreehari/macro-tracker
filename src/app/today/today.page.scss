@@ -106,27 +106,3 @@
   &.on { color: var(--ion-color-success); }
   &:active { transform: scale(0.9); }
 }
-
-// ── Water ──
-.water {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-}
-
-.water-main {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ion-text-color);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  span.muted { font-size: 13px; font-weight: 600; }
-  .meter { display: block; }
-}

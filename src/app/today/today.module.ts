@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { TodayPage } from './today.page';
 import { AstraPageModule } from '../astra/astra.module';
 import { AddMealSheetModule } from '../components/add-meal-sheet/add-meal-sheet.module';
+import { WaterTrackModule } from '../components/water-track/water-track.module';
 
 import { TodayPageRoutingModule } from './today-routing.module';
 
@@ -15,7 +16,8 @@ import { TodayPageRoutingModule } from './today-routing.module';
     FormsModule,
     TodayPageRoutingModule,
     AstraPageModule,
-    AddMealSheetModule
+    AddMealSheetModule,
+    WaterTrackModule,
   ],
   declarations: [TodayPage]
 })
