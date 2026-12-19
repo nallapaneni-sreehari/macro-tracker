@@ -1,0 +1,42 @@
+<div class="dg" [class.dg-loading]="kind === 'loading'" [attr.role]="kind === 'loading' ? 'status' : 'dialog'" [attr.aria-label]="title">
+  <div class="dg-head">
+    <span class="dg-ic" [class.danger]="danger"><ion-icon [name]="icon"></ion-icon></span>
+    <div class="dg-tx">
+      <h2>{{ title }}</h2>
+      <p *ngIf="message">{{ message }}</p>
+    </div>
+  </div>
+
+  <ng-container *ngIf="kind === 'prompt'">
+    <label class="dg-field">
+      <input [(ngModel)]="text" [attr.inputmode]="inputMode" [attr.maxlength]="maxlength || null" [placeholder]="placeholder"
+        type="text" autocomplete="off" enterkeyhint="done" (keyup.enter)="submit()" />
+      <span *ngIf="suffix">{{ suffix }}</span>
+    </label>
+    <div class="dg-chips" *ngIf="chips.length">
+      <button type="button" *ngFor="let c of chips" [class.on]="text === c.value" (click)="setChip(c)">{{ c.label }}</button>
+    </div>
+  </ng-container>
+
+  <div class="dg-tiles" *ngIf="kind === 'choose' && layout === 'tiles'">
+    <button type="button" *ngFor="let o of options" [class.danger]="o.danger" (click)="pick(o)">
+      <span class="oi"><ion-icon [name]="o.icon || 'ellipse-outline'"></ion-icon></span>
+      <span><b>{{ o.label }}</b><small *ngIf="o.detail">{{ o.detail }}</small></span>
+    </button>
+  </div>
+
+  <div class="dg-list" *ngIf="kind === 'choose' && layout === 'list'">
+    <button type="button" *ngFor="let o of options" [class.danger]="o.danger" (click)="pick(o)">
+      <span class="oi"><ion-icon [name]="o.icon || 'ellipse-outline'"></ion-icon></span>
+      <span class="lt"><b>{{ o.label }}</b><small *ngIf="o.detail">{{ o.detail }}</small></span>
+      <ion-icon class="ch" name="chevron-forward"></ion-icon>
+    </button>
+  </div>
+
+  <div class="dg-bar" *ngIf="kind === 'loading'"><i></i></div>
+
+  <div class="dg-btns" *ngIf="kind === 'confirm' || kind === 'prompt'">
+    <button type="button" class="sec" (click)="cancel()">{{ cancelText }}</button>
+    <button type="button" class="pri" [class.danger]="danger" [disabled]="kind === 'prompt' && !canSave" (click)="submit()">{{ confirmText }}</button>
+  </div>
+</div>

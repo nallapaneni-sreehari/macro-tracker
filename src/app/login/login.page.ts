@@ -35,7 +35,7 @@ export class LoginPage {
   async sendOtp(): Promise<void> {
     const email = this.email.trim().toLowerCase();
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      this.toastService.warning('Please enter a valid email address.');
+      this.toastService.warning('Enter a valid email address');
       return;
     }
     this.sending = true;
@@ -45,9 +45,9 @@ export class LoginPage {
       );
       this.step = 2;
       this.otp = '';
-      this.toastService.success('Code sent! Check your inbox.');
+      this.toastService.success('Code sent', { detail: email, icon: 'mail-outline' });
     } catch (err: any) {
-      this.toastService.error(err?.error?.error || 'Failed to send code. Try again.');
+      this.toastService.error("Couldn't send the code", { detail: err?.error?.error || 'Check your connection', action: { label: 'Retry', handler: () => this.sendOtp() } });
     } finally {
       this.sending = false;
     }
@@ -56,7 +56,7 @@ export class LoginPage {
   async verifyOtp(): Promise<void> {
     const otp = String(this.otp).trim();
     if (!otp || otp.length !== 6) {
-      this.toastService.warning('Enter the 6-digit code from your email.');
+      this.toastService.warning('Enter the 6-digit code', { detail: "It's in the email we just sent" });
       return;
     }
     this.verifying = true;
@@ -71,10 +71,10 @@ export class LoginPage {
       await this.authService.saveSession(this.email.trim().toLowerCase(), response.token);
       this.storageService.setUserEmail(this.email.trim().toLowerCase());
       await this.mealService.reloadAfterLogin();
-      this.toastService.success('Welcome to MacroTracker! 🎉');
+      this.toastService.success("You're signed in");
       await this.modalCtrl.dismiss({ success: true });
     } catch (err: any) {
-      this.toastService.error(err?.error?.error || 'Invalid or expired code.');
+      this.toastService.error("That code didn't work", { detail: err?.error?.error || 'It may have expired. Send a new one.' });
     } finally {
       this.verifying = false;
     }

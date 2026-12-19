@@ -1,5 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { ActionSheetController, AlertController, LoadingController, ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
+import { DialogService } from '../services/dialog.service';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { SettingsService } from '../services/settings.service';
@@ -94,13 +95,11 @@ export class SettingsPage implements OnInit, OnDestroy {
   constructor(
     private settingsService: SettingsService,
     private storageService: StorageService,
-    private alertCtrl: AlertController,
+    private dialog: DialogService,
     private toastService: ToastService,
-    private loadingCtrl: LoadingController,
     private modalCtrl: ModalController,
     private authService: AuthService,
     private mealService: MealService,
-    private actionSheetCtrl: ActionSheetController,
   ) {}
 
   ngOnInit(): void {
@@ -307,7 +306,7 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.profileSavedAt = version;
       this.flashSaved();
     } catch {
-      this.toastService.error('Could not save your profile. Please try again.');
+      this.toastService.error("Couldn't save your profile", { detail: 'Check your connection', action: { label: 'Retry', handler: () => this.persistProfile() } });
     }
   }
 
@@ -355,7 +354,7 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.settingsSavedAt = version;
       this.flashSaved();
     } catch {
-      this.toastService.error('Could not save your settings. Please try again.');
+      this.toastService.error("Couldn't save your settings", { detail: 'Check your connection', action: { label: 'Retry', handler: () => this.persistSettings() } });
     }
   }
 
@@ -368,34 +367,24 @@ export class SettingsPage implements OnInit, OnDestroy {
   // ── Account ──
 
   async logout(): Promise<void> {
-    const alert = await this.alertCtrl.create({
-      header: 'Log out?',
-      message: 'You will need to verify your email again to sign back in.',
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Log out',
-          role: 'destructive',
-          handler: async () => {
-            await this.authService.clearSession();
-            const modal = await this.modalCtrl.create({
-              component: LoginPage,
-              backdropDismiss: false,
-              cssClass: 'login-modal-fullscreen',
-            });
-            await modal.present();
-          },
-        },
-      ],
+    const ok = await this.dialog.confirm({
+      title: 'Log out?',
+      message: "You'll need to verify your email again to sign back in.",
+      icon: 'log-out-outline',
+      confirmText: 'Log out',
     });
-    await alert.present();
+    if (!ok) return;
+    await this.authService.clearSession();
+    const modal = await this.modalCtrl.create({
+      component: LoginPage,
+      backdropDismiss: false,
+      cssClass: 'login-modal-fullscreen',
+    });
+    await modal.present();
   }
 
   async exportData(): Promise<void> {
-    const loading = await this.loadingCtrl.create({ message: 'Exporting...', duration: 10000 });
-    await loading.present();
-    const json = await this.settingsService.exportData();
-    await loading.dismiss();
+    const json = await this.dialog.withLoading('Exporting your data', () => this.settingsService.exportData(), 'Takes a few seconds', 'download-outline');
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -403,61 +392,56 @@ export class SettingsPage implements OnInit, OnDestroy {
     a.download = `macrotracker-backup-${new Date().toISOString().split('T')[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    this.toastService.success('Data exported');
+    this.toastService.success('Export saved', { detail: a.download, icon: 'download-outline' });
   }
 
   /** Sample meals for trying out History and Trends; never overwrites real days. */
   async sampleDataMenu(): Promise<void> {
-    const sheet = await this.actionSheetCtrl.create({
-      header: 'Sample data',
-      subHeader: 'Fills empty days in the last 60 with example meals so History and Trends have something to show. Your own logs are never changed.',
-      buttons: [
-        { text: 'Add sample data', icon: 'sparkles-outline', handler: () => { this.runSampleData('add'); } },
-        { text: 'Remove sample data', icon: 'trash-outline', role: 'destructive', handler: () => { this.runSampleData('remove'); } },
-        { text: 'Cancel', role: 'cancel' },
+    const action = await this.dialog.choose<'add' | 'remove'>({
+      title: 'Sample data',
+      message: 'Example meals on empty days, so History and Trends have something to show. Your own logs are never changed.',
+      icon: 'sparkles-outline',
+      options: [
+        { value: 'add', label: 'Add sample data', icon: 'sparkles-outline', detail: 'Fills empty days in the last 60' },
+        { value: 'remove', label: 'Remove sample data', icon: 'trash-outline', detail: 'Only the example meals', danger: true },
       ],
     });
-    await sheet.present();
+    if (action) await this.runSampleData(action);
   }
 
   private async runSampleData(action: 'add' | 'remove'): Promise<void> {
-    const loading = await this.loadingCtrl.create({ message: action === 'add' ? 'Adding sample meals...' : 'Removing sample meals...' });
-    await loading.present();
     try {
-      const n = action === 'add' ? await this.mealService.addSampleData(60) : await this.mealService.removeSampleData();
-      const days = `${n} ${n === 1 ? 'day' : 'days'}`;
-      this.toastService.success(
-        action === 'add'
-          ? (n ? `Added sample meals to ${days}` : 'No empty days left to fill')
-          : (n ? `Removed sample meals from ${days}` : 'No sample data to remove'),
+      const n = await this.dialog.withLoading(
+        action === 'add' ? 'Adding sample meals' : 'Removing sample meals',
+        () => (action === 'add' ? this.mealService.addSampleData(60) : this.mealService.removeSampleData()),
+        'Takes a few seconds',
+        'sparkles-outline',
       );
+      const days = `${n} ${n === 1 ? 'day' : 'days'}`;
+      if (!n) this.toastService.info(action === 'add' ? 'No empty days left to fill' : 'No sample data to remove');
+      else this.toastService.success(action === 'add' ? 'Sample data added' : 'Sample data removed', {
+        detail: action === 'add' ? `Example meals on ${days}` : `Cleared from ${days}`,
+        icon: 'sparkles-outline',
+      });
     } catch {
-      this.toastService.error('Something went wrong. Please try again.');
-    } finally {
-      await loading.dismiss();
+      this.toastService.error(action === 'add' ? "Couldn't add sample data" : "Couldn't remove sample data", { action: { label: 'Retry', handler: () => this.runSampleData(action) } });
     }
   }
 
   async clearAllData(): Promise<void> {
-    const alert = await this.alertCtrl.create({
-      header: 'Delete all data?',
-      message: 'This permanently deletes all your meals, history, goals and settings. This cannot be undone.',
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Delete everything',
-          role: 'destructive',
-          handler: async () => {
-            const loading = await this.loadingCtrl.create({ message: 'Deleting data...', duration: 10000 });
-            await loading.present();
-            await this.settingsService.clearAllData();
-            await loading.dismiss();
-            this.toastService.success('All data deleted');
-          },
-        },
-      ],
+    const ok = await this.dialog.confirm({
+      title: 'Delete all data?',
+      message: 'All your meals, history, goals and settings are deleted for good. This can\'t be undone.',
+      confirmText: 'Delete everything',
+      danger: true,
     });
-    await alert.present();
+    if (!ok) return;
+    try {
+      await this.dialog.withLoading('Deleting your data', () => this.settingsService.clearAllData(), 'Takes a few seconds', 'trash-outline');
+      this.toastService.success('All data deleted', { icon: 'trash-outline' });
+    } catch {
+      this.toastService.error("Couldn't delete your data", { action: { label: 'Retry', handler: () => this.clearAllData() } });
+    }
   }
 
   private clamp(n: number, min: number, max: number): number {

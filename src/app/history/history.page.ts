@@ -1,9 +1,9 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { ActionSheetController, AlertController } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { MealService } from '../services/meal.service';
 import { ToastService } from '../services/toast.service';
+import { DialogService } from '../services/dialog.service';
 import {
   DailyLog,
   MacroGoals,
@@ -36,6 +36,8 @@ interface WeekView {
 }
 
 const WEEKS_PER_PAGE = 4;
+/** Logged days fetched per request; older ones load while scrolling. */
+const PAGE_DAYS = 35;
 
 /**
  * History: a week-grouped feed of logged days. Tap a day to see its meals and
@@ -59,6 +61,11 @@ export class HistoryPage implements OnInit, OnDestroy {
   added = new Set<string>();
 
   private days: DayView[] = [];
+  /** Every day fetched so far, newest first. */
+  private logs: DailyLog[] = [];
+  /** The server has older days than the ones fetched. */
+  private more = false;
+  private fetchingOlder = false;
   private sub?: Subscription;
   private loadId = 0;
 
@@ -66,15 +73,14 @@ export class HistoryPage implements OnInit, OnDestroy {
     private mealService: MealService,
     private toastService: ToastService,
     private router: Router,
-    private actionSheetCtrl: ActionSheetController,
-    private alertCtrl: AlertController,
+    private dialog: DialogService,
   ) {}
 
   ngOnInit(): void {
     // Goals arrive asynchronously; re-judge days when they change.
     this.sub = this.mealService.goals$.subscribe((g) => {
       this.goals = g;
-      if (this.loaded) this.rebuild(this.days.map((d) => d.log));
+      if (this.loaded) this.rebuild(this.logs);
     });
   }
 
@@ -88,7 +94,7 @@ export class HistoryPage implements OnInit, OnDestroy {
   }
 
   get hasMoreWeeks(): boolean {
-    return this.visibleWeeks < this.weeks.length;
+    return this.visibleWeeks < this.weeks.length || this.more;
   }
 
   get shownWeeks(): WeekView[] {
@@ -103,8 +109,9 @@ export class HistoryPage implements OnInit, OnDestroy {
     this.openKey = this.openKey === day.key ? null : day.key;
   }
 
-  loadMore(event: Event): void {
+  async loadMore(event: Event): Promise<void> {
     this.visibleWeeks += WEEKS_PER_PAGE;
+    if (this.visibleWeeks >= this.weeks.length && this.more) await this.fetchOlder();
     (event.target as HTMLIonInfiniteScrollElement).complete();
   }
 
@@ -121,7 +128,7 @@ export class HistoryPage implements OnInit, OnDestroy {
   }
 
   openMeal(day: DayView, meal: Meal): void {
-    this.router.navigate(['/tabs/meal', day.key, meal.id]);
+    this.router.navigate(['/tabs/meal', day.key, meal.id], { queryParams: { from: 'history' } });
   }
 
   goToToday(): void {
@@ -138,9 +145,9 @@ export class HistoryPage implements OnInit, OnDestroy {
     const today = getTodayKey();
     const copy = await this.mealService.copyMealTo(today, source);
     this.added.add(addedKey);
-    this.toastService.success(`Added ${source.name} to today · ${Math.round(this.mealKcal(source))} kcal`, 5000, {
-      label: 'Undo',
-      handler: () => this.undo(today, copy.id, addedKey),
+    this.toastService.success(`${source.name} added to today`, {
+      detail: `${Math.round(this.mealKcal(source)).toLocaleString()} kcal`,
+      action: { label: 'Undo', handler: () => this.undo(today, copy.id, addedKey) },
     });
     await this.load(); // refresh today's card
   }
@@ -152,59 +159,86 @@ export class HistoryPage implements OnInit, OnDestroy {
   }
 
   async templateMenu(t: MealTemplate): Promise<void> {
-    const sheet = await this.actionSheetCtrl.create({
-      header: t.name,
-      buttons: [
-        { text: 'Rename', icon: 'pencil-outline', handler: () => { this.renameTemplate(t); } },
-        { text: 'Delete', icon: 'trash-outline', role: 'destructive', handler: () => { this.deleteTemplate(t); } },
-        { text: 'Cancel', role: 'cancel' },
+    const n = t.items.length;
+    const action = await this.dialog.choose<'rename' | 'delete'>({
+      title: t.name,
+      message: `Saved meal · ${n} ${n === 1 ? 'item' : 'items'}`,
+      icon: 'bookmark-outline',
+      options: [
+        { value: 'rename', label: 'Rename', icon: 'create-outline', detail: 'Change the saved name' },
+        { value: 'delete', label: 'Delete', icon: 'trash-outline', detail: 'Your logged meals stay', danger: true },
       ],
     });
-    await sheet.present();
+    if (action === 'rename') await this.renameTemplate(t);
+    else if (action === 'delete') await this.deleteTemplate(t);
   }
 
   private async deleteTemplate(t: MealTemplate): Promise<void> {
     await this.mealService.deleteTemplate(t.id);
     this.templates = await this.mealService.getTemplates();
-    this.toastService.success(`Deleted "${t.name}"`, 5000, {
-      label: 'Undo',
-      handler: async () => {
-        await this.mealService.saveTemplate(t);
-        this.templates = await this.mealService.getTemplates();
+    this.toastService.success(`${t.name} deleted`, {
+      icon: 'trash-outline',
+      action: {
+        label: 'Undo',
+        handler: async () => {
+          await this.mealService.saveTemplate(t);
+          this.templates = await this.mealService.getTemplates();
+        },
       },
     });
   }
 
   private async renameTemplate(t: MealTemplate): Promise<void> {
-    const alert = await this.alertCtrl.create({
-      header: 'Rename saved meal',
-      inputs: [{ name: 'name', type: 'text', value: t.name, placeholder: 'Name', attributes: { maxlength: 40 } }],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Save',
-          handler: async (data) => {
-            const name = (data.name || '').trim();
-            if (name && name !== t.name) {
-              await this.mealService.renameTemplate(t.id, name);
-              this.templates = await this.mealService.getTemplates();
-            }
-          },
-        },
-      ],
-    });
-    await alert.present();
+    const name = await this.dialog.prompt({ title: 'Rename saved meal', icon: 'bookmark-outline', value: t.name, placeholder: 'Name', maxlength: 40 });
+    if (name && name !== t.name) {
+      await this.mealService.renameTemplate(t.id, name);
+      this.templates = await this.mealService.getTemplates();
+    }
   }
 
   // ── Data ──
 
   private async load(): Promise<void> {
     const id = ++this.loadId;
-    const [dates, templates] = await Promise.all([this.mealService.getLoggedDates(), this.mealService.getTemplates()]);
-    const logs = await Promise.all(dates.map((d) => this.mealService.peekDay(d).catch(() => null)));
+    const templates = this.mealService.getTemplates();
+
+    // First visit: show this device's copy straight away, then refresh from the server.
+    if (!this.loaded) {
+      const local = await this.mealService.getDayLogs({ limit: PAGE_DAYS }, true).catch(() => null);
+      if (id !== this.loadId) return;
+      if (local?.logs.length) this.show(local.logs, local.more);
+    }
+
+    // One request for everything on screen (it was one request per logged day).
+    const limit = Math.min(400, Math.max(PAGE_DAYS, this.logs.length));
+    const page = await this.mealService.getDayLogs({ limit }).catch(() => null);
+    const saved = await templates.catch(() => this.templates);
     if (id !== this.loadId) return;
-    this.templates = templates;
-    this.rebuild(logs.filter((l): l is DailyLog => !!l));
+    this.templates = saved;
+    if (page) this.show(page.logs, page.more);
+    else if (!this.loaded) this.show([], false);
+  }
+
+  /** Next page of older days, when scrolling past the last loaded week. */
+  private async fetchOlder(): Promise<void> {
+    const oldest = this.logs[this.logs.length - 1]?.date;
+    if (!oldest || this.fetchingOlder) return;
+    this.fetchingOlder = true;
+    try {
+      const page = await this.mealService.getDayLogs({ before: oldest, limit: PAGE_DAYS });
+      const seen = new Set(this.logs.map((l) => l.date));
+      this.show(this.logs.concat(page.logs.filter((l) => !seen.has(l.date))), page.more);
+    } catch {
+      this.toastService.error("Couldn't load older days", { action: { label: 'Retry', handler: () => this.fetchOlder() } });
+    } finally {
+      this.fetchingOlder = false;
+    }
+  }
+
+  private show(logs: DailyLog[], more: boolean): void {
+    this.logs = logs;
+    this.more = more;
+    this.rebuild(logs);
     if (!this.loaded) this.openKey = this.weeks[0]?.days[0]?.key ?? null; // open the newest day on first load
     this.loaded = true;
   }

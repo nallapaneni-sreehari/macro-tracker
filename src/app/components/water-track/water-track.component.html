@@ -1,0 +1,43 @@
+<div class="card water-track">
+  <span #pop class="pop" aria-hidden="true">{{ popText }}</span>
+
+  <div class="head">
+    <span class="ri tone-protein"><ion-icon name="water"></ion-icon></span>
+    <button type="button" class="amount" (click)="exact.emit()" aria-label="Set an exact water amount">
+      <b>{{ liters | number: '1.0-2' }}</b><span> / {{ goal | number: '1.0-2' }} L</span>
+    </button>
+    <span class="pill good" *ngIf="goalMet; else countPill"><ion-icon name="checkmark"></ion-icon>Goal met</span>
+    <ng-template #countPill><span class="pill">{{ full }} of {{ glasses }}</span></ng-template>
+  </div>
+
+  <div
+    #tube
+    class="tube"
+    role="slider"
+    tabindex="0"
+    aria-label="Glasses of water, 250 ml each"
+    [attr.aria-valuemin]="0"
+    [attr.aria-valuemax]="glasses"
+    [attr.aria-valuenow]="full"
+    [attr.aria-valuetext]="(liters | number: '1.0-2') + ' of ' + (goal | number: '1.0-2') + ' litres'"
+    (pointerdown)="onDown($event)"
+    (pointermove)="onMove($event)"
+    (pointerup)="onUp($event)"
+    (pointercancel)="onCancel()"
+    (keydown)="onKey($event)"
+  >
+    <div class="liq" [class.full]="pct >= 100" [style.width.%]="pct"></div>
+    <div
+      *ngFor="let k of ticks"
+      class="tick"
+      [class.on]="k < full"
+      [style.left.%]="(k / glasses) * 100"
+      [style.width.%]="100 / glasses"
+    >
+      <ion-icon *ngIf="glasses <= 12; else dot" name="water"></ion-icon>
+      <ng-template #dot><i></i></ng-template>
+    </div>
+  </div>
+
+  <div class="hint"><ion-icon name="hand-left-outline"></ion-icon>Swipe → to fill, ← to empty · 250 ml per glass</div>
+</div>

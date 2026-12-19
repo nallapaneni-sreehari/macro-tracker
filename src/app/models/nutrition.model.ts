@@ -193,6 +193,40 @@ export function calculateDailyMacros(log: DailyLog): Macros {
   );
 }
 
+/** A day's totals; the server keeps the same shape (GET /api/logs?fields=summary). */
+export interface DaySummary {
+  calories: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+  fiber: number;
+  water: number;
+  /** Meals with at least one item. */
+  meals: number;
+  items: number;
+}
+
+/** Same sums as calculateDailyMacros, plus counts. Must match daySummary() in server.js. */
+export function summarizeDay(log: DailyLog | null | undefined): DaySummary {
+  const t: DaySummary = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, water: 0, meals: 0, items: 0 };
+  if (!log || !Array.isArray(log.meals)) return t;
+  for (const meal of log.meals) {
+    const items = Array.isArray(meal?.items) ? meal.items : [];
+    if (items.length) t.meals++;
+    for (const item of items) {
+      const m: Partial<Macros> = item?.macros || {};
+      t.calories += Number(m.calories) || 0;
+      t.protein += Number(m.protein) || 0;
+      t.carbs += Number(m.carbs) || 0;
+      t.fat += Number(m.fat) || 0;
+      t.fiber += Number(m.fiber) || 0;
+      t.items++;
+    }
+  }
+  t.water = Number(log.waterIntake) || 0;
+  return t;
+}
+
 // ── Energy estimates (shared by Settings and Goals) ─────────────────────────
 
 const ACTIVITY_FACTOR: Record<ActivityLevel, number> = {

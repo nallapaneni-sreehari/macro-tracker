@@ -107,26 +107,113 @@
   &:active { transform: scale(0.9); }
 }
 
-// ── Water ──
-.water {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+// Swipe-left actions (Template · Delete) under each meal row
+.swipe {
+  position: relative;
+  overflow: hidden;
+
+  // The rows now sit inside wrappers, so draw the inset dividers here.
+  & + &::before,
+  & + .row.add::before {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 56px;
+    right: 0;
+    border-top: 1px solid var(--app-border);
+    pointer-events: none;
+  }
+
+  > .row.meal {
+    z-index: 1;
+    background: var(--app-surface);
+    touch-action: pan-y;
+    transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1), background 0.12s ease;
+    will-change: transform;
+
+    // Keep the row opaque when pressed so the actions don't show through.
+    &:active { background: linear-gradient(rgba(var(--ion-color-primary-rgb), 0.06), rgba(var(--ion-color-primary-rgb), 0.06)), var(--app-surface); }
+  }
+
+  &.dragging > .row.meal { transition: none; }
+  &.open > .row.meal { box-shadow: 6px 0 14px -10px rgba(0, 0, 0, 0.35); }
 }
 
-.water-main {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ion-text-color);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+.swipe + .row.add { position: relative; }
 
-  b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
-  span.muted { font-size: 13px; font-weight: 600; }
-  .meter { display: block; }
+.acts {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+}
+
+.act {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  padding: 0;
+  color: #fff;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  ion-icon { font-size: 20px; }
+  &:active { filter: brightness(0.92); }
+  &:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+  &.tpl { background: var(--ion-color-primary); color: var(--ion-color-primary-contrast, #fff); }
+  &.del { background: #e5484d; }
+}
+
+// Room under the last card for the floating speed dial
+.today-page .page { padding-bottom: calc(100px + var(--ion-safe-area-bottom, 0px)); }
+
+// ── Calendar sheet (tap the date under the title) ──
+.cal-sheet { padding-bottom: calc(14px + var(--ion-safe-area-bottom, 0px)); }
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+
+  h2 { margin: 12px 0 0; }
+  .mini { margin-top: 10px; }
+}
+
+ion-datetime {
+  --background: transparent;
+  --background-rgb: var(--ion-background-color-rgb, 255, 255, 255);
+  width: 100%;
+  max-width: none;
+  color: var(--ion-text-color);
+  font-family: inherit;
+
+  &::part(calendar-day) {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &::part(calendar-day today) {
+    color: var(--ion-color-primary);
+    font-weight: 800;
+  }
+
+  &::part(calendar-day active),
+  &::part(calendar-day active today) {
+    background: var(--theme-gradient, var(--ion-color-primary));
+    color: #fff;
+    box-shadow: 0 6px 14px -6px rgba(var(--ion-color-primary-rgb), 0.7);
+  }
+
+  &::part(calendar-day disabled) { opacity: 0.3; }
 }

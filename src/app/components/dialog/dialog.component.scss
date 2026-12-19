@@ -1,0 +1,235 @@
+// Design D2 "Bottom sheet". Theme contract: --ion-color-primary(-rgb), --ion-color-danger(-rgb),
+// --ion-text-color(-rgb), --ion-background-color, --ion-color-medium, --app-border, --theme-gradient.
+:host {
+  display: block;
+  color: var(--ion-text-color);
+  --dg-track: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.07);
+}
+
+.dg {
+  padding: 16px 20px calc(24px + var(--ion-safe-area-bottom, 0px));
+  max-height: 85vh;
+  overflow-y: auto;
+
+  &.dg-loading { padding-top: 24px; }
+}
+
+.dg-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.dg-ic {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  font-size: 23px;
+  background: rgba(var(--ion-color-primary-rgb), 0.12);
+  color: var(--ion-color-primary);
+
+  &.danger {
+    background: rgba(var(--ion-color-danger-rgb), 0.12);
+    color: var(--ion-color-danger);
+  }
+}
+
+.dg-tx {
+  min-width: 0;
+
+  h2 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; }
+  p { margin: 3px 0 0; font-size: 13.5px; line-height: 1.45; font-weight: 500; color: var(--ion-color-medium); }
+}
+
+// ── Input ──
+.dg-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 52px;
+  margin-top: 18px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  background: var(--dg-track);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+
+  &:focus-within {
+    border-color: var(--ion-color-primary);
+    background: var(--ion-background-color);
+    box-shadow: 0 0 0 4px rgba(var(--ion-color-primary-rgb), 0.14);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    outline: none;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    color: inherit;
+  }
+
+  span { color: var(--ion-color-medium); font-weight: 700; }
+}
+
+.dg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+
+  button {
+    padding: 7px 13px;
+    border-radius: 99px;
+    border: 1px solid var(--app-border, var(--dg-track));
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+
+    &.on {
+      border-color: transparent;
+      background: rgba(var(--ion-color-primary-rgb), 0.12);
+      color: var(--ion-color-primary);
+    }
+  }
+}
+
+// ── Choose ──
+.oi {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  font-size: 19px;
+  background: rgba(var(--ion-color-primary-rgb), 0.12);
+  color: var(--ion-color-primary);
+}
+
+.danger .oi {
+  background: rgba(var(--ion-color-danger-rgb), 0.12);
+  color: var(--ion-color-danger);
+}
+
+b { display: block; font-size: 15px; font-weight: 700; }
+small { display: block; margin-top: 1px; font-size: 12px; font-weight: 600; color: var(--ion-color-medium); }
+
+.dg-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 18px;
+
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 18px;
+    border: 1px solid var(--app-border, var(--dg-track));
+    background: var(--ion-background-color);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    transition: transform 0.1s ease;
+
+    &:active { transform: scale(0.97); }
+    &.danger b { color: var(--ion-color-danger); }
+  }
+}
+
+.dg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 16px;
+    border: 1px solid var(--app-border, var(--dg-track));
+    background: var(--ion-background-color);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    transition: transform 0.1s ease;
+
+    &:active { transform: scale(0.98); }
+    &.danger b { color: var(--ion-color-danger); }
+  }
+
+  .lt { flex: 1; min-width: 0; }
+  .ch { color: var(--ion-color-medium); font-size: 16px; flex: none; }
+}
+
+// ── Loader ──
+.dg-bar {
+  position: relative;
+  height: 6px;
+  margin-top: 18px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--dg-track);
+
+  i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 40%;
+    border-radius: 9px;
+    background: var(--theme-gradient, var(--ion-color-primary));
+    animation: dg-slide 1.25s ease-in-out infinite;
+  }
+}
+
+@keyframes dg-slide {
+  from { left: -40%; }
+  to { left: 100%; }
+}
+
+// ── Buttons ──
+.dg-btns {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+
+  button {
+    flex: 1;
+    height: 50px;
+    border: 0;
+    border-radius: 16px;
+    font: inherit;
+    font-size: 15.5px;
+    font-weight: 800;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+
+    &:active { transform: scale(0.97); }
+    &:disabled { opacity: 0.45; transform: none; }
+  }
+
+  .sec { background: var(--dg-track); color: var(--ion-text-color); }
+
+  .pri {
+    background: var(--theme-gradient, var(--ion-color-primary));
+    color: #fff;
+    box-shadow: 0 8px 18px -10px rgba(var(--ion-color-primary-rgb), 0.9);
+
+    &.danger {
+      background: var(--ion-color-danger);
+      box-shadow: 0 8px 18px -10px rgba(var(--ion-color-danger-rgb), 0.9);
+    }
+  }
+}

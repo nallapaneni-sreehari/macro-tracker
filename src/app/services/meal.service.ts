@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
-import { StorageService } from './storage.service';
+import { LogQuery, StorageService } from './storage.service';
 import {
+  DaySummary,
   DailyLog,
   Meal,
   FoodItem,
@@ -44,7 +45,7 @@ export class MealService {
         );
         if (res?.value) {
           this.goals$.next(res.value);
-          await this.storage.set(this.GOALS_KEY, res.value);
+          await this.storage.setLocal(this.GOALS_KEY, res.value); // just a local copy: don't write it back
         }
       } catch { /* offline — local value already applied */ }
     }
@@ -55,7 +56,7 @@ export class MealService {
   // ── Day management ──
 
   async loadDay(date: string): Promise<DailyLog> {
-    let log = await this.storage.get<DailyLog>(this.logKey(date));
+    let log = this.normalizeLog(await this.storage.get<DailyLog>(this.logKey(date)));
     if (!log) {
       log = { date, meals: [], waterIntake: 0 };
     }
@@ -65,7 +66,34 @@ export class MealService {
 
   /** Read a day without making it the current day (for charts and summaries). */
   async peekDay(date: string): Promise<DailyLog | null> {
-    return (await this.storage.get<DailyLog>(this.logKey(date))) || null;
+    return this.normalizeLog(await this.storage.get<DailyLog>(this.logKey(date)));
+  }
+
+  /**
+   * Re-read a day that was changed outside the app (e.g. meals Milo saved on the server).
+   * Updates the screen only if that day is the one being shown, so the user's view never jumps.
+   */
+  async refreshDay(date: string): Promise<void> {
+    const shown = this.currentLog$.value?.date;
+    if (!shown || shown === date) {
+      await this.loadDay(date);
+    } else {
+      await this.peekDay(date); // still refreshes the offline cache
+    }
+  }
+
+  /** Older Milo meals were saved with quantity/unit instead of servingSize/servingUnit. */
+  private normalizeLog(log: DailyLog | null): DailyLog | null {
+    if (!log) return null;
+    for (const meal of log.meals || []) {
+      meal.items = (meal.items || []).map((i: any) => ({
+        ...i,
+        servingSize: i.servingSize ?? i.quantity ?? 1,
+        servingUnit: i.servingUnit ?? i.unit ?? 'serving',
+        autoFetched: i.autoFetched ?? false,
+      }));
+    }
+    return log;
   }
 
   private async saveLog(log: DailyLog): Promise<void> {
@@ -88,6 +116,14 @@ export class MealService {
   async removeMeal(date: string, mealId: string): Promise<void> {
     const log = await this.loadDay(date);
     log.meals = log.meals.filter((m) => m.id !== mealId);
+    await this.saveLog(log);
+  }
+
+  /** Put a removed meal back where it was (for Undo). */
+  async restoreMeal(date: string, meal: Meal, index: number): Promise<void> {
+    const log = await this.loadDay(date);
+    if (log.meals.some((m) => m.id === meal.id)) return;
+    log.meals.splice(Math.max(0, Math.min(index, log.meals.length)), 0, meal);
     await this.saveLog(log);
   }
 
@@ -162,7 +198,7 @@ export class MealService {
         );
         if (res?.value) {
           this.goals$.next(res.value);
-          await this.storage.set(this.GOALS_KEY, res.value);
+          await this.storage.setLocal(this.GOALS_KEY, res.value); // just a local copy: don't write it back
         }
       } catch { /* offline */ }
     }
@@ -211,6 +247,40 @@ export class MealService {
     }
   }
 
+  /**
+   * Add items to a meal on a date: the meal with `mealId`, else the first meal with that name
+   * (case-insensitive), else a new meal. Returns what is needed to undo it.
+   */
+  async addItemsToMeal(
+    date: string,
+    target: { mealId?: string; name: string; icon?: string },
+    items: FoodItem[],
+  ): Promise<{ mealId: string; itemIds: string[]; createdMeal: boolean }> {
+    const log = await this.loadDay(date);
+    let meal =
+      (target.mealId && log.meals.find((m) => m.id === target.mealId)) ||
+      log.meals.find((m) => m.name.toLowerCase() === target.name.toLowerCase());
+    const createdMeal = !meal;
+    if (!meal) {
+      meal = { id: generateId(), name: target.name, icon: target.icon || 'restaurant-outline', items: [], completed: false };
+      log.meals.push(meal);
+    }
+    const added = items.map((i) => ({ ...i, id: generateId() }));
+    meal.items.push(...added);
+    await this.saveLog(log);
+    return { mealId: meal.id, itemIds: added.map((i) => i.id), createdMeal };
+  }
+
+  /** Undo addItemsToMeal. */
+  async undoAddItems(date: string, added: { mealId: string; itemIds: string[]; createdMeal: boolean }): Promise<void> {
+    const log = await this.loadDay(date);
+    const meal = log.meals.find((m) => m.id === added.mealId);
+    if (!meal) return;
+    meal.items = meal.items.filter((i) => !added.itemIds.includes(i.id));
+    if (added.createdMeal && !meal.items.length) log.meals = log.meals.filter((m) => m.id !== meal.id);
+    await this.saveLog(log);
+  }
+
   /** Add a copy of a meal (from any day or a template) to a date; returns the new meal for undo. */
   async copyMealTo(date: string, source: { name: string; icon: string; items: FoodItem[] }): Promise<Meal> {
     const log = (await this.peekDay(date)) || { date, meals: [], waterIntake: 0 };
@@ -240,6 +310,23 @@ export class MealService {
   }
 
   // ── History ──
+
+  /**
+   * Logged days, newest first, in one request (History).
+   * localOnly reads this device's copy: instant, for drawing before the server answers.
+   */
+  async getDayLogs(q: LogQuery, localOnly = false): Promise<{ logs: DailyLog[]; more: boolean }> {
+    const page = localOnly ? await this.storage.getLocalLogs<DailyLog>(q) : await this.storage.getLogs<DailyLog>(q);
+    const logs = page.days
+      .map((d) => this.normalizeLog({ ...d.log, date: d.log.date || d.date }))
+      .filter((l): l is DailyLog => !!l);
+    return { logs, more: page.more };
+  }
+
+  /** Totals per day for [from, to] in one small request (Trends). */
+  getDaySummaries(from: string, to: string, localOnly = false): Promise<Record<string, DaySummary>> {
+    return localOnly ? this.storage.getLocalSummaries(from, to) : this.storage.getSummaries(from, to);
+  }
 
   async getLoggedDates(): Promise<string[]> {
     const allKeys = await this.storage.keys();

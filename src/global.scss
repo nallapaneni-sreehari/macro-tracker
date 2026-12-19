@@ -348,6 +348,11 @@ ion-alert .alert-button {
   font-weight: 600;
 }
 
+ion-alert .alert-button.alert-danger {
+  color: var(--ion-color-danger);
+  font-weight: 700;
+}
+
 ion-alert input.alert-input {
   color: var(--ion-text-color) !important;
   border-color: var(--ion-border-color, #e0e0e0) !important;
@@ -441,6 +446,14 @@ ion-loading .loading-wrapper {
   --height: auto;
   --border-radius: 24px 24px 0 0;
   --background: var(--ion-background-color);
+  --backdrop-opacity: 0.4;
+}
+
+/* Our dialogs and loader (DialogService, design D2): white surface instead of the page colour */
+.dialog-sheet {
+  --height: auto;
+  --border-radius: 28px 28px 0 0;
+  --background: var(--app-surface, var(--ion-background-color));
   --backdrop-opacity: 0.4;
 }
 

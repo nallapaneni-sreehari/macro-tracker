@@ -1,29 +1,25 @@
-<div class="toast-stack">
+<div class="host" [ngClass]="placement()">
   <div
-    *ngFor="let t of toasts; trackBy: trackById"
-    class="toast-card"
-    [class]="'toast-' + t.variant"
-    [class.toast-exit]="t.dismissing"
-  >
-    <div class="toast-stripe"></div>
-
-    <div class="toast-icon-wrap">
-      <ion-icon [name]="iconFor(t.variant)" class="toast-icon"></ion-icon>
-    </div>
-
-    <span class="toast-message">{{ t.message }}</span>
-
-    <button *ngIf="t.action" type="button" class="toast-action" (click)="runAction(t)">{{ t.action.label }}</button>
-
-    <button class="toast-close" (click)="dismiss(t.id)" aria-label="Dismiss">
-      <ion-icon name="close"></ion-icon>
-    </button>
-
-    <div class="toast-progress" *ngIf="t.duration > 0">
-      <div
-        class="toast-progress-bar"
-        [style.animation-duration.ms]="t.duration"
-      ></div>
-    </div>
+    *ngFor="let t of shown; trackBy: trackById"
+    class="toast"
+    [ngClass]="'v-' + t.variant"
+    [class.exit]="t.dismissing"
+    [attr.role]="t.variant === 'error' ? 'alert' : 'status'"
+    [attr.aria-live]="t.variant === 'error' ? 'assertive' : 'polite'"
+    [style.transform]="dragY ? 'translateY(' + dragY + 'px)' : null"
+    [style.opacity]="dragY ? 1 - abs(dragY) / 120 : null"
+    (pointerdown)="onDown($event)"
+    (pointermove)="onMove($event)"
+    (pointerup)="onUp(t)"
+    (pointercancel)="onUp(t)">
+    <span class="ic" aria-hidden="true">
+      <svg *ngIf="t.duration > 0" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" [style.animation-duration.ms]="t.duration" /></svg>
+      <span class="core"><ion-icon [name]="t.icon || iconFor(t.variant)"></ion-icon></span>
+    </span>
+    <span class="tx">
+      <b>{{ t.message }}</b>
+      <small *ngIf="t.detail">{{ t.detail }}</small>
+    </span>
+    <button *ngIf="t.action" type="button" class="act" (click)="runAction(t)">{{ t.action.label }}</button>
   </div>
 </div>

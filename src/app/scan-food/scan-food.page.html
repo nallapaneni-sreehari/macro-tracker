@@ -1,0 +1,190 @@
+<ion-content class="scan" [class.is-camera]="stage === 'camera'" [scrollY]="stage === 'results' || stage === 'error'" [fullscreen]="true">
+  <input #fileInput type="file" accept="image/*" hidden (change)="onFile($event)" />
+
+  <!-- ───────── 1 · Camera ───────── -->
+  <section class="cam" *ngIf="stage === 'camera'">
+    <div class="top">
+      <button type="button" class="cbtn" aria-label="Close" (click)="close()"><ion-icon name="close"></ion-icon></button>
+      <button type="button" class="cbtn" *ngIf="torchAvailable" [class.on]="torchOn" [attr.aria-label]="torchOn ? 'Turn flash off' : 'Turn flash on'" (click)="toggleTorch()">
+        <ion-icon [name]="torchOn ? 'flash' : 'flash-off-outline'"></ion-icon>
+      </button>
+    </div>
+
+    <div class="finder">
+      <div class="level" [class.ok]="level === 'ok'" *ngIf="level !== 'unknown' && !cameraError">
+        <ion-icon [name]="level === 'ok' ? 'checkmark-circle' : 'phone-portrait-outline'"></ion-icon>
+        {{ level === 'ok' ? 'Level · hold steady' : 'Hold the phone flat over the plate' }}
+      </div>
+      <div class="circle" [class.ok]="level === 'ok'">
+        <video #video playsinline muted autoplay [class.ready]="cameraReady"></video>
+        <div class="cam-msg" *ngIf="cameraError">
+          <ion-icon name="camera-outline"></ion-icon>
+          <span>{{ cameraError }}</span>
+        </div>
+      </div>
+      <p class="lead">Center the plate in the circle</p>
+      <p class="sub">Shoot straight down for the best portions</p>
+    </div>
+
+    <div class="bar">
+      <button type="button" class="side" aria-label="Pick from gallery" (click)="pickFile(false)">
+        <ion-icon name="images-outline"></ion-icon><span>Gallery</span>
+      </button>
+      <button type="button" class="shutter" aria-label="Take photo" (click)="cameraError ? pickFile(true) : shoot()" [disabled]="!cameraReady && !cameraError">
+        <i></i>
+      </button>
+      <button type="button" class="side" aria-label="Meal" (click)="chooseMeal()">
+        <ion-icon [name]="meal.icon"></ion-icon><span>{{ meal.name }}</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ───────── 2 · Scanning ───────── -->
+  <section class="scanning" *ngIf="stage === 'scanning'">
+    <div class="top light">
+      <span></span>
+      <button type="button" class="icon-btn" aria-label="Cancel scan" (click)="stopScanning()"><ion-icon name="close"></ion-icon></button>
+    </div>
+    <div class="radar">
+      <div class="pulse"></div><div class="pulse p2"></div>
+      <div class="disc">
+        <img [src]="photo" alt="Your photo" />
+        <div class="sweep" *ngIf="pct < 100"></div>
+        <span *ngFor="let it of items; let k = index" class="spark" [class.in]="k < revealed" [ngStyle]="sparkStyle(it)"></span>
+      </div>
+    </div>
+    <div class="readout">
+      <div class="pct">{{ pct }}<small>%</small></div>
+      <div class="msg" aria-live="polite">{{ slow && pct < 100 ? 'Taking longer than usual…' : scanMsg }}</div>
+    </div>
+    <div class="found">
+      <span *ngFor="let it of items; let k = index" [class.in]="k < revealed">{{ it.name }}</span>
+    </div>
+    <div class="slow" *ngIf="slow && pct < 100">
+      <button type="button" class="btn soft" (click)="keepWaiting()">Keep waiting</button>
+      <button type="button" class="btn" (click)="scan()">Try again</button>
+    </div>
+  </section>
+
+  <!-- ───────── 3 · Results ───────── -->
+  <section class="results page" *ngIf="stage === 'results'">
+    <header class="page-head">
+      <div class="tt">
+        <button type="button" class="page-back" (click)="close()"><ion-icon name="chevron-back"></ion-icon>Close</button>
+        <h1 class="page-title">Your plate</h1>
+        <div class="page-sub" *ngIf="dish">{{ dish }}</div>
+      </div>
+      <div class="page-actions">
+        <button type="button" class="icon-btn" aria-label="Retake photo" (click)="retake()"><ion-icon name="camera-outline"></ion-icon></button>
+      </div>
+    </header>
+
+    <div class="donut">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="92" class="track"></circle>
+        <circle *ngFor="let s of donut" cx="100" cy="100" r="92" class="seg" [attr.stroke]="s.color" [attr.stroke-dasharray]="s.dash" [attr.stroke-dashoffset]="s.offset"></circle>
+      </svg>
+      <img [src]="photo" alt="Your photo" />
+      <div class="kcal"><b>{{ total('calories') | number: '1.0-0' }}</b> kcal</div>
+    </div>
+
+    <div class="legend">
+      <span><i class="p"></i><b>{{ total('protein') | number: '1.0-0' }}g</b> protein</span>
+      <span><i class="c"></i><b>{{ total('carbs') | number: '1.0-0' }}g</b> carbs</span>
+      <span><i class="f"></i><b>{{ total('fat') | number: '1.0-0' }}g</b> fat</span>
+    </div>
+
+    <h3 class="caption">{{ live.length }} item{{ live.length === 1 ? '' : 's' }} <span>Tap a card to edit</span></h3>
+    <div class="cards">
+      <div *ngFor="let it of items; trackBy: trackKey" class="icard" [class.off]="it.off" role="button" tabindex="0" (click)="openEdit(it)" (keydown.enter)="openEdit(it)">
+        <button type="button" class="x" [attr.aria-label]="(it.off ? 'Restore ' : 'Remove ') + it.name" (click)="toggleItem(it, $event)">
+          <ion-icon [name]="it.off ? 'arrow-undo' : 'close-circle'"></ion-icon>
+        </button>
+        <b>{{ it.name }}</b>
+        <small>{{ qty(it) }}</small>
+        <span class="check" *ngIf="it.confidence < 0.7 && !it.off">Check</span>
+        <div class="k">{{ val(it, 'calories') | number: '1.0-0' }} <small>kcal</small></div>
+        <div class="mbar" aria-hidden="true">
+          <i class="p" [style.width.%]="miniBar(it)[0]"></i><i class="c" [style.width.%]="miniBar(it)[1]"></i><i class="f" [style.width.%]="miniBar(it)[2]"></i>
+        </div>
+      </div>
+      <button type="button" class="icard missed" (click)="addMissed()"><ion-icon name="add"></ion-icon>Missed item</button>
+    </div>
+
+    <h3 class="caption">Add to</h3>
+    <button type="button" class="selbox" (click)="chooseMeal()">
+      <span class="ri"><ion-icon [name]="meal.icon"></ion-icon></span>
+      <span class="rl">{{ meal.name }}<small>{{ mealName ? 'From the meal you opened' : 'Picked from the time · tap to change' }}</small></span>
+      <ion-icon name="chevron-down" class="chev"></ion-icon>
+    </button>
+
+    <div class="cta">
+      <button type="button" class="btn big" *ngIf="!added" [disabled]="adding || !live.length" (click)="addToMeal()">
+        <ion-icon name="add-circle"></ion-icon>Add to {{ meal.name }} · {{ total('calories') | number: '1.0-0' }} kcal
+      </button>
+      <button type="button" class="btn big done" *ngIf="added" (click)="close()">
+        <ion-icon name="checkmark-circle"></ion-icon>Added to {{ meal.name }} · Done
+      </button>
+    </div>
+  </section>
+
+  <!-- ───────── Error ───────── -->
+  <section class="err" *ngIf="stage === 'error'">
+    <div class="top light">
+      <button type="button" class="icon-btn" aria-label="Close" (click)="close()"><ion-icon name="close"></ion-icon></button>
+    </div>
+    <div class="ph" *ngIf="photo"><img [src]="photo" alt="" /></div>
+    <span class="badge"><ion-icon [name]="error.icon"></ion-icon></span>
+    <h2>{{ error.title }}</h2>
+    <p>{{ error.msg }}</p>
+    <div class="acts">
+      <button type="button" class="btn big" *ngIf="error.offline && photo" (click)="scan()"><ion-icon name="refresh"></ion-icon>Try again</button>
+      <button type="button" class="btn big" [class.soft]="error.offline && photo" (click)="retake()"><ion-icon name="camera"></ion-icon>Retake photo</button>
+      <button type="button" class="btn big soft" (click)="pickFile(false)"><ion-icon name="images-outline"></ion-icon>Pick from gallery</button>
+      <button type="button" class="btn big ghost" (click)="close()"><ion-icon name="create-outline"></ion-icon>Add it manually instead</button>
+    </div>
+  </section>
+</ion-content>
+
+
+<!-- ───────── 4 · Edit sheet ───────── -->
+<div class="sheet-ov" *ngIf="editing" (click)="closeEdit()"></div>
+<div class="sheet" *ngIf="editing as it" role="dialog" aria-label="Edit item">
+  <div class="grab"></div>
+  <div class="sh-head">
+    <b>{{ it.manual ? 'Add missed item' : 'Edit item' }}</b>
+    <span class="check" *ngIf="it.confidence < 0.7">Check</span>
+    <button type="button" class="pill" (click)="removeEditing()"><ion-icon name="trash-outline"></ion-icon>{{ it.off ? 'Restore' : 'Remove' }}</button>
+  </div>
+  <label class="sfield">
+    <span>Name</span>
+    <input type="text" [(ngModel)]="it.name" placeholder="e.g. Curd" autocomplete="off" />
+  </label>
+
+  <ng-container *ngIf="!it.manual">
+    <div class="sh-cap">Portion ({{ it.unit }})</div>
+    <div class="pchips">
+      <button type="button" *ngFor="let m of [0.5, 1, 1.5, 2]" [class.on]="it.mult === m" (click)="setMult(it, m)">{{ fmtCount(it.count * m) }}</button>
+    </div>
+    <label class="sfield">
+      <span>Or weight</span>
+      <input type="number" inputmode="decimal" min="1" [ngModel]="(it.grams * it.mult) | number: '1.0-0'" (change)="setGrams(it, $any($event.target).value)" />
+      <small>{{ it.gUnit }}</small>
+    </label>
+    <div class="m4">
+      <div><b>{{ val(it, 'calories') | number: '1.0-0' }}</b><span>kcal</span></div>
+      <div><b>{{ val(it, 'protein') | number: '1.0-1' }}</b><span>protein</span></div>
+      <div><b>{{ val(it, 'carbs') | number: '1.0-1' }}</b><span>carbs</span></div>
+      <div><b>{{ val(it, 'fat') | number: '1.0-1' }}</b><span>fat</span></div>
+    </div>
+  </ng-container>
+
+  <div class="m4 inputs" *ngIf="it.manual">
+    <label><input type="number" inputmode="decimal" min="0" [ngModel]="val(it, 'calories') || null" (change)="setManualMacro(it, 'calories', $any($event.target).value)" placeholder="0" /><span>kcal</span></label>
+    <label><input type="number" inputmode="decimal" min="0" [ngModel]="val(it, 'protein') || null" (change)="setManualMacro(it, 'protein', $any($event.target).value)" placeholder="0" /><span>protein g</span></label>
+    <label><input type="number" inputmode="decimal" min="0" [ngModel]="val(it, 'carbs') || null" (change)="setManualMacro(it, 'carbs', $any($event.target).value)" placeholder="0" /><span>carbs g</span></label>
+    <label><input type="number" inputmode="decimal" min="0" [ngModel]="val(it, 'fat') || null" (change)="setManualMacro(it, 'fat', $any($event.target).value)" placeholder="0" /><span>fat g</span></label>
+  </div>
+
+  <button type="button" class="btn big" (click)="closeEdit()">Done</button>
+</div>

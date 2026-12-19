@@ -8,6 +8,11 @@
         <h1 class="page-title">{{ isEditing ? 'Edit food' : 'Add food' }}</h1>
         <div class="page-sub" *ngIf="mealName">{{ isEditing ? 'in' : 'to' }} {{ mealName }}</div>
       </div>
+      <div class="page-actions" *ngIf="!isEditing">
+        <button type="button" class="icon-btn accent" aria-label="Scan food with the camera" (click)="openScan()">
+          <ion-icon name="scan-outline"></ion-icon>
+        </button>
+      </div>
     </header>
 
     <div class="segmented tabs" *ngIf="!isEditing" role="tablist">

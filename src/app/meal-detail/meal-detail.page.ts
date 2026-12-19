@@ -1,9 +1,10 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ActionSheetController, AlertController, NavController } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { MealService } from '../services/meal.service';
 import { ToastService } from '../services/toast.service';
+import { BackNavService } from '../services/back-nav.service';
+import { DialogService } from '../services/dialog.service';
 import {
   Meal,
   FoodItem,
@@ -34,10 +35,9 @@ export class MealDetailPage implements OnInit, OnDestroy {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private navCtrl: NavController,
     private mealService: MealService,
-    private alertCtrl: AlertController,
-    private actionSheetCtrl: ActionSheetController,
+    private dialog: DialogService,
+    private backNav: BackNavService,
     private toastService: ToastService
   ) {}
 
@@ -74,6 +74,7 @@ export class MealDetailPage implements OnInit, OnDestroy {
   }
 
   get backLabel(): string {
+    if (this.route.snapshot.queryParamMap.get('from') === 'history') return 'History';
     return this.date === getTodayKey() ? 'Today' : 'Back';
   }
 
@@ -92,31 +93,25 @@ export class MealDetailPage implements OnInit, OnDestroy {
   }
 
   addFood(): void {
-    this.router.navigate(['/tabs/add-food', this.date, this.mealId]);
+    this.router.navigate(['/tabs/add-food', this.date, this.mealId], { queryParamsHandling: 'preserve' });
   }
 
   editItem(item: FoodItem): void {
-    this.router.navigate(['/tabs/add-food', this.date, this.mealId, item.id]);
+    this.router.navigate(['/tabs/add-food', this.date, this.mealId, item.id], { queryParamsHandling: 'preserve' });
   }
 
   async removeItem(event: Event, item: FoodItem): Promise<void> {
     event.stopPropagation();
-    const alert = await this.alertCtrl.create({
-      header: 'Remove item',
-      message: `Remove "${item.name}"?`,
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Remove',
-          role: 'destructive',
-          handler: async () => {
-            await this.mealService.removeFoodItem(this.date, this.mealId, item.id);
-            await this.refresh();
-          },
-        },
-      ],
+    const kcal = Math.round(item.macros?.calories || 0);
+    const ok = await this.dialog.confirm({
+      title: `Remove ${item.name}?`,
+      message: `${kcal.toLocaleString()} kcal will come off ${this.meal?.name || 'this meal'}.`,
+      confirmText: 'Remove',
+      danger: true,
     });
-    await alert.present();
+    if (!ok) return;
+    await this.mealService.removeFoodItem(this.date, this.mealId, item.id);
+    await this.refresh();
   }
 
   async saveAsTemplate(): Promise<void> {
@@ -128,7 +123,7 @@ export class MealDetailPage implements OnInit, OnDestroy {
       items: [...this.meal.items],
     };
     await this.mealService.saveTemplate(template);
-    this.toastService.success(`"${this.meal.name}" saved to your meals`);
+    this.toastService.success(`${this.meal.name} saved as a template`, { icon: 'bookmark-outline' });
   }
 
   async toggleComplete(): Promise<void> {
@@ -139,66 +134,49 @@ export class MealDetailPage implements OnInit, OnDestroy {
   async rename(): Promise<void> {
     const meal = this.meal;
     if (!meal) return;
-    const alert = await this.alertCtrl.create({
-      header: 'Rename meal',
-      inputs: [{ name: 'name', type: 'text', value: meal.name, placeholder: 'Meal name' }],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Save',
-          handler: async (data) => {
-            const name = (data.name || '').trim();
-            if (name && name !== meal.name) {
-              await this.mealService.renameMeal(this.date, meal.id, name, meal.icon);
-              await this.refresh();
-            }
-          },
-        },
-      ],
-    });
-    await alert.present();
+    const name = await this.dialog.prompt({ title: 'Rename meal', value: meal.name, placeholder: 'Meal name', maxlength: 40 });
+    if (name && name !== meal.name) {
+      await this.mealService.renameMeal(this.date, meal.id, name, meal.icon);
+      await this.refresh();
+    }
   }
 
   async deleteMeal(): Promise<void> {
     const meal = this.meal;
     if (!meal) return;
-    const alert = await this.alertCtrl.create({
-      header: 'Delete meal',
-      message: `Remove "${meal.name}" and all its items?`,
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Delete',
-          role: 'destructive',
-          handler: async () => {
-            await this.mealService.removeMeal(this.date, meal.id);
-            this.goBack();
-          },
-        },
-      ],
+    const n = meal.items.length;
+    const ok = await this.dialog.confirm({
+      title: `Delete ${meal.name}?`,
+      message: n
+        ? `${n} ${n === 1 ? 'item' : 'items'} · ${Math.round(this.mealMacros.calories).toLocaleString()} kcal will be removed.`
+        : 'This empty meal will be removed.',
+      danger: true,
     });
-    await alert.present();
+    if (!ok) return;
+    await this.mealService.removeMeal(this.date, meal.id);
+    this.goBack();
   }
 
   async openMenu(): Promise<void> {
     if (!this.meal) return;
-    const sheet = await this.actionSheetCtrl.create({
-      header: this.meal.name,
-      buttons: [
-        { text: 'Rename', icon: 'create-outline', handler: () => { this.rename(); } },
-        { text: 'Save as template', icon: 'bookmark-outline', handler: () => { this.saveAsTemplate(); } },
-        { text: 'Delete meal', icon: 'trash-outline', role: 'destructive', handler: () => { this.deleteMeal(); } },
-        { text: 'Cancel', role: 'cancel' },
+    const n = this.meal.items.length;
+    const action = await this.dialog.choose<'rename' | 'template' | 'delete'>({
+      title: this.meal.name,
+      message: `${n} ${n === 1 ? 'item' : 'items'} · ${Math.round(this.mealMacros.calories).toLocaleString()} kcal`,
+      icon: 'ellipsis-horizontal',
+      options: [
+        { value: 'rename', label: 'Rename', icon: 'create-outline', detail: 'Change the meal name' },
+        { value: 'template', label: 'Save as template', icon: 'bookmark-outline', detail: 'Add it again in one tap' },
+        { value: 'delete', label: 'Delete meal', icon: 'trash-outline', detail: 'Remove it and its items', danger: true },
       ],
     });
-    await sheet.present();
+    if (action === 'rename') await this.rename();
+    else if (action === 'template') await this.saveAsTemplate();
+    else if (action === 'delete') await this.deleteMeal();
   }
 
-  goBack(): void {
-    if (window.history.length > 1) {
-      this.navCtrl.back();
-    } else {
-      this.navCtrl.navigateBack(['/tabs/today']);
-    }
+  /** Back to where the meal was opened: History, else Today. */
+  async goBack(): Promise<void> {
+    await this.backNav.back();
   }
 }

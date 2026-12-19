@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouteReuseStrategy } from '@angular/router';
 import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { AuthInterceptor } from './services/auth.interceptor';
@@ -13,12 +14,14 @@ import { AppComponent } from './app.component';
 import { LoginPageModule } from './login/login.module';
 import { ToastBarComponent } from './components/toast-bar/toast-bar.component';
 import { AppBannerComponent } from './components/app-banner/app-banner.component';
+import { DialogComponent } from './components/dialog/dialog.component';
 
 @NgModule({
-  declarations: [AppComponent, ToastBarComponent, AppBannerComponent],
+  declarations: [AppComponent, ToastBarComponent, AppBannerComponent, DialogComponent],
   imports: [
     BrowserModule,
     CommonModule,
+    FormsModule,
     IonicModule.forRoot(),
     IonicStorageModule.forRoot(),
     AppRoutingModule,

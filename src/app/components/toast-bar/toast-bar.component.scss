@@ -1,198 +1,158 @@
+// T5 · Glass + ring timer: the only toast in the app.
+// Full-screen layer that ignores taps; only the toast itself is tappable.
 :host {
   position: fixed;
-  // Sit above the tab bar (~56px) so toasts never cover navigation or an Undo is out of reach.
-  bottom: calc(72px + var(--ion-safe-area-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
+  inset: 0;
   z-index: 99999;
   pointer-events: none;
-  width: min(calc(100vw - 32px), 400px);
 }
 
-.toast-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: stretch;
-}
+.host {
+  position: absolute;
+  left: 50%;
+  // Above the tab bar on tab pages; lower in full-screen modals where there is no tab bar.
+  bottom: calc(74px + var(--ion-safe-area-bottom, 0px));
+  width: min(calc(100vw - 24px), 420px);
+  transform: translateX(-50%);
 
-/* ── Card ── */
-.toast-card {
-  pointer-events: all;
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 14px 18px 0;
-  border-radius: 14px;
-  background: var(--ion-card-background);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid var(--ion-border-color);
-  box-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.2),
-    0 1px 4px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-  animation: toast-in 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  &.in-modal { bottom: calc(16px + var(--ion-safe-area-bottom, 0px)); }
+  &.above-fab { bottom: calc(146px + var(--ion-safe-area-bottom, 0px)); }
+  &.at-top {
+    bottom: auto;
+    top: calc(12px + var(--ion-safe-area-top, 0px));
 
-  &.toast-exit {
-    animation: toast-out 0.28s cubic-bezier(0.4, 0, 1, 1) both;
+    .toast { animation-name: toast-in-top; }
+    .toast.exit { animation-name: toast-out-top; }
   }
 }
 
-/* ── Left stripe ── */
-.toast-stripe {
-  width: 4px;
-  align-self: stretch;
-  border-radius: 0 3px 3px 0;
-  flex-shrink: 0;
-}
-
-/* ── Icon ── */
-.toast-icon-wrap {
+.toast {
+  --c: var(--ion-color-primary);
+  pointer-events: auto;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 10px;
+  padding: 9px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--app-surface, #fff) 74%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.1);
+  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.35);
+  color: var(--ion-text-color);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: toast-in 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+
+  &.exit { animation: toast-out 0.25s ease-in both; }
+
+  &.v-success { --c: var(--ion-color-primary); }
+  &.v-error { --c: var(--ion-color-danger); }
+  &.v-warning { --c: var(--ion-color-warning); }
+  &.v-info { --c: var(--ion-color-secondary); }
+  &.v-offline { --c: var(--ion-color-medium); }
+}
+
+// Icon with the countdown ring around it
+.ic {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+
+  circle {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 113.1;
+    animation: ring-drain linear both;
+  }
+}
+
+.core {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--c);
+  color: #fff;
+  font-size: 18px;
+
+  .v-success & { background: var(--theme-gradient, var(--ion-color-primary)); }
 }
 
-.toast-icon {
-  font-size: 17px;
-}
-
-/* ── Message ── */
-.toast-message {
+.tx {
   flex: 1;
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--ion-text-color);
-  letter-spacing: 0.01em;
+  min-width: 0;
+  line-height: 1.3;
+
+  b {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  small {
+    display: block;
+    margin-top: 1px;
+    font-size: 12.5px;
+    color: var(--ion-color-medium);
+  }
 }
 
-/* ── Inline action (e.g. Undo) ── */
-.toast-action {
-  flex-shrink: 0;
-  padding: 6px 10px;
+.act {
+  flex: none;
   border: 0;
-  border-radius: 8px;
-  background: rgba(var(--ion-color-primary-rgb), 0.12);
-  color: var(--ion-color-primary);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--ion-text-color);
+  color: var(--ion-background-color);
   font: inherit;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active { transform: scale(0.95); }
 }
-
-/* ── Close ── */
-.toast-close {
-  background: none;
-  border: none;
-  padding: 4px;
-  cursor: pointer;
-  color: var(--ion-color-medium);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  transition: color 0.15s, background 0.15s;
-  flex-shrink: 0;
-  margin-right: 4px;
-
-  ion-icon {
-    font-size: 16px;
-  }
-
-  &:hover {
-    color: var(--ion-text-color);
-    background: rgba(var(--ion-text-color-rgb), 0.08);
-  }
-}
-
-/* ── Progress bar ── */
-.toast-progress {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: rgba(var(--ion-text-color-rgb), 0.08);
-  border-radius: 0 0 14px 14px;
-  overflow: hidden;
-}
-
-.toast-progress-bar {
-  height: 100%;
-  width: 100%;
-  border-radius: inherit;
-  transform-origin: left;
-  animation: progress-shrink linear both;
-}
-
-/* ══ Variant colours — all driven by Ionic theme tokens ══ */
-
-.toast-success {
-  .toast-stripe { background: var(--ion-color-success); }
-  .toast-icon-wrap { background: rgba(var(--ion-color-success-rgb), 0.15); }
-  .toast-icon { color: var(--ion-color-success); }
-  .toast-progress-bar { background: var(--ion-color-success); }
-}
-
-.toast-error {
-  .toast-stripe { background: var(--ion-color-danger); }
-  .toast-icon-wrap { background: rgba(var(--ion-color-danger-rgb), 0.15); }
-  .toast-icon { color: var(--ion-color-danger); }
-  .toast-progress-bar { background: var(--ion-color-danger); }
-}
-
-.toast-warning {
-  .toast-stripe { background: var(--ion-color-warning); }
-  .toast-icon-wrap { background: rgba(var(--ion-color-warning-rgb), 0.15); }
-  .toast-icon { color: var(--ion-color-warning); }
-  .toast-progress-bar { background: var(--ion-color-warning); }
-}
-
-.toast-info {
-  .toast-stripe { background: var(--ion-color-primary); }
-  .toast-icon-wrap { background: rgba(var(--ion-color-primary-rgb), 0.15); }
-  .toast-icon { color: var(--ion-color-primary); }
-  .toast-progress-bar { background: var(--ion-color-primary); }
-}
-
-.toast-offline {
-  .toast-stripe { background: var(--ion-color-warning); }
-  .toast-icon-wrap { background: rgba(var(--ion-color-warning-rgb), 0.15); }
-  .toast-icon { color: var(--ion-color-warning); }
-}
-
-/* ══ Animations ══ */
 
 @keyframes toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes toast-out {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(12px) scale(0.96);
-  }
+  to { opacity: 0; transform: translateY(18px); }
 }
 
-@keyframes progress-shrink {
-  from { transform: scaleX(1); }
-  to   { transform: scaleX(0); }
+@keyframes toast-in-top {
+  from { opacity: 0; transform: translateY(-18px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes toast-out-top {
+  to { opacity: 0; transform: translateY(-18px); }
+}
+
+@keyframes ring-drain {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: 113.1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast.exit { animation-duration: 0.01s; }
 }

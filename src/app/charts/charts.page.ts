@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { MealService } from '../services/meal.service';
-import { DailyLog, MacroGoals, calculateDailyMacros, toDateKey } from '../models/nutrition.model';
+import { DaySummary, MacroGoals, toDateKey } from '../models/nutrition.model';
 
 type Metric = 'calories' | 'protein' | 'carbs' | 'fat' | 'fiber';
 type Status = 'on' | 'under' | 'over';
@@ -185,26 +185,36 @@ export class ChartsPage implements OnInit, OnDestroy {
       const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
       keys.push({ key: toDateKey(d), date: d });
     }
-    const logs = await Promise.all(keys.map((k) => this.mealService.peekDay(k.key).catch(() => null)));
-    if (id !== this.loadId) return; // a newer load started
+    const from = keys[0].key, to = keys[keys.length - 1].key;
+    const apply = (totals: Record<string, DaySummary>) => {
+      this.history = keys.map(({ key, date }) => this.toDay(date, totals[key]));
+      this.loaded = true;
+      this.compute();
+    };
 
-    this.history = keys.map(({ date }, i) => this.toDay(date, logs[i]));
-    this.loaded = true;
-    this.compute();
+    // First visit: draw from this device's copy straight away, then refresh from the server.
+    if (!this.loaded) {
+      const local = await this.mealService.getDaySummaries(from, to, true).catch(() => ({}));
+      if (id !== this.loadId) return;
+      if (Object.keys(local).length) apply(local);
+    }
+    // One small request for all 180 days (it was one request per day).
+    const fresh = await this.mealService.getDaySummaries(from, to).catch(() => null);
+    if (id !== this.loadId) return; // a newer load started
+    if (fresh) apply(fresh);
+    else if (!this.loaded) apply({});
   }
 
-  private toDay(date: Date, log: DailyLog | null): Day {
-    const hasFood = !!log && log.meals.some((m) => m.items.length > 0);
-    if (!hasFood) return { date, logged: false, calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
-    const m = calculateDailyMacros(log!);
+  private toDay(date: Date, s: DaySummary | undefined): Day {
+    if (!s || !s.items) return { date, logged: false, calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
     return {
       date,
       logged: true,
-      calories: Math.round(m.calories),
-      protein: Math.round(m.protein),
-      carbs: Math.round(m.carbs),
-      fat: Math.round(m.fat),
-      fiber: Math.round(m.fiber || 0),
+      calories: Math.round(s.calories),
+      protein: Math.round(s.protein),
+      carbs: Math.round(s.carbs),
+      fat: Math.round(s.fat),
+      fiber: Math.round(s.fiber || 0),
     };
   }
 
