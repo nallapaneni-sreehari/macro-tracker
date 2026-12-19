@@ -307,7 +307,7 @@ export class GoalsPage implements OnInit, OnDestroy {
       clearTimeout(this.savedTimer);
       this.savedTimer = setTimeout(() => (this.savedVisible = false), 1400);
     } catch {
-      this.toastService.error('Could not save your goals. Please try again.');
+      this.toastService.error("Couldn't save your goals", { detail: 'Check your connection', action: { label: 'Retry', handler: () => this.persist() } });
     }
   }
 

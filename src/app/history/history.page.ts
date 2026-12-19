@@ -1,9 +1,9 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { ActionSheetController, AlertController } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { MealService } from '../services/meal.service';
 import { ToastService } from '../services/toast.service';
+import { DialogService } from '../services/dialog.service';
 import {
   DailyLog,
   MacroGoals,
@@ -66,8 +66,7 @@ export class HistoryPage implements OnInit, OnDestroy {
     private mealService: MealService,
     private toastService: ToastService,
     private router: Router,
-    private actionSheetCtrl: ActionSheetController,
-    private alertCtrl: AlertController,
+    private dialog: DialogService,
   ) {}
 
   ngOnInit(): void {
@@ -121,7 +120,7 @@ export class HistoryPage implements OnInit, OnDestroy {
   }
 
   openMeal(day: DayView, meal: Meal): void {
-    this.router.navigate(['/tabs/meal', day.key, meal.id]);
+    this.router.navigate(['/tabs/meal', day.key, meal.id], { queryParams: { from: 'history' } });
   }
 
   goToToday(): void {
@@ -138,9 +137,9 @@ export class HistoryPage implements OnInit, OnDestroy {
     const today = getTodayKey();
     const copy = await this.mealService.copyMealTo(today, source);
     this.added.add(addedKey);
-    this.toastService.success(`Added ${source.name} to today · ${Math.round(this.mealKcal(source))} kcal`, 5000, {
-      label: 'Undo',
-      handler: () => this.undo(today, copy.id, addedKey),
+    this.toastService.success(`${source.name} added to today`, {
+      detail: `${Math.round(this.mealKcal(source)).toLocaleString()} kcal`,
+      action: { label: 'Undo', handler: () => this.undo(today, copy.id, addedKey) },
     });
     await this.load(); // refresh today's card
   }
@@ -152,48 +151,41 @@ export class HistoryPage implements OnInit, OnDestroy {
   }
 
   async templateMenu(t: MealTemplate): Promise<void> {
-    const sheet = await this.actionSheetCtrl.create({
-      header: t.name,
-      buttons: [
-        { text: 'Rename', icon: 'pencil-outline', handler: () => { this.renameTemplate(t); } },
-        { text: 'Delete', icon: 'trash-outline', role: 'destructive', handler: () => { this.deleteTemplate(t); } },
-        { text: 'Cancel', role: 'cancel' },
+    const n = t.items.length;
+    const action = await this.dialog.choose<'rename' | 'delete'>({
+      title: t.name,
+      message: `Saved meal · ${n} ${n === 1 ? 'item' : 'items'}`,
+      icon: 'bookmark-outline',
+      options: [
+        { value: 'rename', label: 'Rename', icon: 'create-outline', detail: 'Change the saved name' },
+        { value: 'delete', label: 'Delete', icon: 'trash-outline', detail: 'Your logged meals stay', danger: true },
       ],
     });
-    await sheet.present();
+    if (action === 'rename') await this.renameTemplate(t);
+    else if (action === 'delete') await this.deleteTemplate(t);
   }
 
   private async deleteTemplate(t: MealTemplate): Promise<void> {
     await this.mealService.deleteTemplate(t.id);
     this.templates = await this.mealService.getTemplates();
-    this.toastService.success(`Deleted "${t.name}"`, 5000, {
-      label: 'Undo',
-      handler: async () => {
-        await this.mealService.saveTemplate(t);
-        this.templates = await this.mealService.getTemplates();
+    this.toastService.success(`${t.name} deleted`, {
+      icon: 'trash-outline',
+      action: {
+        label: 'Undo',
+        handler: async () => {
+          await this.mealService.saveTemplate(t);
+          this.templates = await this.mealService.getTemplates();
+        },
       },
     });
   }
 
   private async renameTemplate(t: MealTemplate): Promise<void> {
-    const alert = await this.alertCtrl.create({
-      header: 'Rename saved meal',
-      inputs: [{ name: 'name', type: 'text', value: t.name, placeholder: 'Name', attributes: { maxlength: 40 } }],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Save',
-          handler: async (data) => {
-            const name = (data.name || '').trim();
-            if (name && name !== t.name) {
-              await this.mealService.renameTemplate(t.id, name);
-              this.templates = await this.mealService.getTemplates();
-            }
-          },
-        },
-      ],
-    });
-    await alert.present();
+    const name = await this.dialog.prompt({ title: 'Rename saved meal', icon: 'bookmark-outline', value: t.name, placeholder: 'Name', maxlength: 40 });
+    if (name && name !== t.name) {
+      await this.mealService.renameTemplate(t.id, name);
+      this.templates = await this.mealService.getTemplates();
+    }
   }
 
   // ── Data ──

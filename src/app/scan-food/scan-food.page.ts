@@ -1,11 +1,13 @@
 import { Component, ElementRef, Input, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { ActionSheetController, ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
 import { Subscription } from 'rxjs';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { environment } from '../../environments/environment';
 import { MealService } from '../services/meal.service';
-import { FoodItem, Macros, MEAL_ICONS, getTodayKey } from '../models/nutrition.model';
+import { ToastService } from '../services/toast.service';
+import { DialogService } from '../services/dialog.service';
+import { FoodItem, Macros, MEAL_ICONS, calculateMealMacros, getTodayKey } from '../models/nutrition.model';
 
 type Stage = 'camera' | 'scanning' | 'results' | 'error';
 
@@ -86,6 +88,7 @@ export class ScanFoodPage implements OnInit, OnDestroy {
   meal = { id: undefined as string | undefined, name: 'Lunch', icon: MEAL_ICONS['Lunch'] };
   editKey: string | null = null;
   added: { mealId: string; itemIds: string[]; createdMeal: boolean } | null = null;
+  private addedToastId: string | null = null;
   adding = false;
 
   // Error
@@ -97,8 +100,9 @@ export class ScanFoodPage implements OnInit, OnDestroy {
   constructor(
     private http: HttpClient,
     private modalCtrl: ModalController,
-    private actionSheet: ActionSheetController,
+    private dialog: DialogService,
     private mealService: MealService,
+    private toastService: ToastService,
     private zone: NgZone,
   ) {}
 
@@ -223,7 +227,7 @@ export class ScanFoodPage implements OnInit, OnDestroy {
     this.cancelScan();
     this.photo = '';
     this.items = [];
-    this.added = null;
+    this.clearAdded();
     this.editKey = null;
     this.stage = 'camera';
     setTimeout(() => this.startCamera());
@@ -382,28 +386,33 @@ export class ScanFoodPage implements OnInit, OnDestroy {
   toggleItem(it: ScanItem, ev?: Event): void {
     ev?.stopPropagation();
     it.off = !it.off;
-    this.added = null;
+    this.clearAdded();
   }
 
   async chooseMeal(): Promise<void> {
     const day = await this.mealService.peekDay(this.date);
     const names = [...new Set([...DEFAULT_MEALS, ...(day?.meals || []).map((m) => m.name)])];
-    const sheet = await this.actionSheet.create({
-      header: 'Add to which meal?',
-      buttons: [
-        ...names.map((name) => ({
-          text: name + (name === this.meal.name ? '  ✓' : ''),
-          icon: MEAL_ICONS[name] || day?.meals.find((m) => m.name === name)?.icon || 'restaurant-outline',
-          handler: () => {
-            const existing = day?.meals.find((m) => m.name === name);
-            this.meal = { id: existing?.id, name, icon: existing?.icon || MEAL_ICONS[name] || 'restaurant-outline' };
-            this.added = null;
-          },
-        })),
-        { text: 'Cancel', role: 'cancel' },
-      ],
+    const n = this.live.length;
+    const name = await this.dialog.choose<string>({
+      title: 'Add to which meal?',
+      message: `${n} ${n === 1 ? 'item' : 'items'} · ${Math.round(this.total('calories')).toLocaleString()} kcal`,
+      icon: 'restaurant-outline',
+      layout: 'tiles',
+      options: names.map((name) => {
+        const existing = day?.meals.find((m) => m.name === name);
+        const kcal = existing?.items.length ? Math.round(calculateMealMacros(existing).calories) : 0;
+        return {
+          value: name,
+          label: name,
+          icon: existing?.icon || MEAL_ICONS[name] || 'restaurant-outline',
+          detail: name === this.meal.name ? 'Selected' : kcal ? `${kcal.toLocaleString()} kcal so far` : 'Nothing yet',
+        };
+      }),
     });
-    await sheet.present();
+    if (!name) return;
+    const existing = day?.meals.find((m) => m.name === name);
+    this.meal = { id: existing?.id, name, icon: existing?.icon || MEAL_ICONS[name] || 'restaurant-outline' };
+    this.clearAdded();
   }
 
   private mealForNow(): { id: undefined; name: string; icon: string } {
@@ -434,16 +443,27 @@ export class ScanFoodPage implements OnInit, OnDestroy {
     try {
       this.added = await this.mealService.addItemsToMeal(this.date, this.meal, foods);
       this.meal.id = this.added.mealId;
-      Haptics.notification({ type: NotificationType.Success }).catch(() => undefined);
+      const n = this.added.itemIds.length;
+      this.addedToastId = this.toastService.success(`${n} ${n === 1 ? 'item' : 'items'} added to ${this.meal.name}`, {
+        detail: `${Math.round(this.total('calories')).toLocaleString()} kcal`,
+        action: { label: 'Undo', handler: () => this.undoAdd() },
+      });
     } finally {
       this.adding = false;
     }
   }
 
+  /** Forget the last add (after Undo or an edit), and take its Undo toast away. */
+  private clearAdded(): void {
+    this.added = null;
+    if (this.addedToastId) this.toastService.dismiss(this.addedToastId);
+    this.addedToastId = null;
+  }
+
   async undoAdd(): Promise<void> {
     if (!this.added) return;
     const a = this.added;
-    this.added = null;
+    this.clearAdded();
     await this.mealService.undoAddItems(this.date, a);
     if (a.createdMeal) this.meal.id = this.mealId;
   }
@@ -455,7 +475,7 @@ export class ScanFoodPage implements OnInit, OnDestroy {
   }
 
   openEdit(it: ScanItem): void {
-    if (it.off) { it.off = false; this.added = null; return; }
+    if (it.off) { it.off = false; this.clearAdded(); return; }
     this.editKey = it.key;
   }
 
@@ -466,23 +486,23 @@ export class ScanFoodPage implements OnInit, OnDestroy {
     };
     this.items.push(it);
     this.editKey = it.key;
-    this.added = null;
+    this.clearAdded();
   }
 
   setMult(it: ScanItem, m: number): void {
     it.mult = m;
-    this.added = null;
+    this.clearAdded();
   }
 
   setGrams(it: ScanItem, value: string | number): void {
     const g = parseFloat(String(value));
-    if (g > 0) { it.mult = g / it.grams; this.added = null; }
+    if (g > 0) { it.mult = g / it.grams; this.clearAdded(); }
   }
 
   setManualMacro(it: ScanItem, k: keyof Macros, value: string | number): void {
     const n = parseFloat(String(value));
     it.macros = { ...it.macros, [k]: n >= 0 ? n / it.mult : 0 };
-    this.added = null;
+    this.clearAdded();
   }
 
   closeEdit(): void {
@@ -497,7 +517,7 @@ export class ScanFoodPage implements OnInit, OnDestroy {
     if (!it) return;
     if (it.manual) this.items = this.items.filter((x) => x !== it);
     else it.off = !it.off;
-    this.added = null;
+    this.clearAdded();
     this.editKey = null;
   }
 

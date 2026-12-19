@@ -449,6 +449,14 @@ ion-loading .loading-wrapper {
   --backdrop-opacity: 0.4;
 }
 
+/* Our dialogs and loader (DialogService, design D2): white surface instead of the page colour */
+.dialog-sheet {
+  --height: auto;
+  --border-radius: 28px 28px 0 0;
+  --background: var(--app-surface, var(--ion-background-color));
+  --backdrop-opacity: 0.4;
+}
+
 /* ── Astra modal: bottom sheet ── */
 .astra-modal {
   --height: 90%;

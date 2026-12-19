@@ -1,4 +1,6 @@
-import { Component, EventEmitter, HostListener, Output } from '@angular/core';
+import { Component, EventEmitter, HostListener, OnDestroy, OnInit, Output } from '@angular/core';
+import { Platform } from '@ionic/angular';
+import { Subscription } from 'rxjs';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
 /**
@@ -11,11 +13,26 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
   styleUrls: ['./quick-fab.component.scss'],
   standalone: false,
 })
-export class QuickFabComponent {
+export class QuickFabComponent implements OnInit, OnDestroy {
   @Output() scan = new EventEmitter<void>();
   @Output() milo = new EventEmitter<void>();
 
   open = false;
+  private backSub?: Subscription;
+
+  constructor(private platform: Platform) {}
+
+  ngOnInit(): void {
+    // The phone's Back button closes the open dial before anything else.
+    this.backSub = this.platform.backButton.subscribeWithPriority(60, (next) => {
+      if (this.open) this.open = false;
+      else next();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.backSub?.unsubscribe();
+  }
 
   toggle(): void {
     this.open = !this.open;

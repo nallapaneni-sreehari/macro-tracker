@@ -1,6 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AlertController, LoadingController, ModalController } from '@ionic/angular';
+import { ModalController } from '@ionic/angular';
+import { BackNavService } from '../services/back-nav.service';
+import { DialogService } from '../services/dialog.service';
 import { ScanFoodPage } from '../scan-food/scan-food.page';
 import { MealService } from '../services/meal.service';
 import {
@@ -66,8 +68,8 @@ export class AddFoodPage implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private alertCtrl: AlertController,
-    private loadingCtrl: LoadingController,
+    private backNav: BackNavService,
+    private dialog: DialogService,
     private mealService: MealService,
     private nutritionApi: NutritionApiService,
     private aiService: AiService,
@@ -82,7 +84,7 @@ export class AddFoodPage implements OnInit {
     });
     await modal.present();
     const { data } = await modal.onWillDismiss();
-    if (data?.added) this.router.navigate(['/tabs/meal', this.date, this.mealId]);
+    if (data?.added) this.backToMeal();
   }
 
   ngOnInit(): void {}
@@ -174,8 +176,7 @@ export class AddFoodPage implements OnInit {
   async save(): Promise<void> {
     if (!this.name.trim()) return;
 
-    const loading = await this.loadingCtrl.create({ message: 'Saving...', duration: 5000 });
-    await loading.present();
+    const loading = this.dialog.loading('Saving', this.name.trim(), 'checkmark-outline');
 
     const item: FoodItem = {
       id: this.isEditing ? this.itemId : generateId(),
@@ -194,19 +195,26 @@ export class AddFoodPage implements OnInit {
       autoFetched: this.autoFetched,
     };
 
-    if (this.isEditing) {
-      await this.mealService.updateFoodItem(this.date, this.mealId, item);
-    } else {
-      await this.mealService.addFoodItem(this.date, this.mealId, item);
+    try {
+      if (this.isEditing) {
+        await this.mealService.updateFoodItem(this.date, this.mealId, item);
+      } else {
+        await this.mealService.addFoodItem(this.date, this.mealId, item);
+      }
+    } finally {
+      await loading.dismiss();
     }
 
-    await loading.dismiss();
+    this.backToMeal();
+  }
 
-    this.router.navigate(['/tabs/meal', this.date, this.mealId]);
+  /** Back to the meal this form was opened from (a real back step, so the page isn't stacked twice). */
+  private backToMeal(): void {
+    this.backNav.back();
   }
 
   cancel(): void {
-    this.router.navigate(['/tabs/meal', this.date, this.mealId]);
+    this.backToMeal();
   }
 
   // ── AI Recipe Parsing ──
@@ -225,13 +233,16 @@ export class AddFoodPage implements OnInit {
   }
 
   async acceptAllAiItems(): Promise<void> {
-    const loading = await this.loadingCtrl.create({ message: 'Adding items...', duration: 10000 });
-    await loading.present();
-    for (const item of this.aiItems) {
-      await this.addAiItem(item);
+    const n = this.aiItems.length;
+    const loading = this.dialog.loading(`Adding ${n} ${n === 1 ? 'item' : 'items'}`, undefined, 'add-outline');
+    try {
+      for (const item of this.aiItems) {
+        await this.addAiItem(item);
+      }
+    } finally {
+      await loading.dismiss();
     }
-    await loading.dismiss();
-    this.router.navigate(['/tabs/meal', this.date, this.mealId]);
+    this.backToMeal();
   }
 
   async addAiItem(item: AIParsedItem): Promise<void> {

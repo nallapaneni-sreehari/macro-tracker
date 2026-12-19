@@ -1,6 +1,6 @@
 import { Component, HostListener, OnInit, OnDestroy } from '@angular/core';
-import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
-import { AlertController, LoadingController, ModalController } from '@ionic/angular';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { ModalController, Platform } from '@ionic/angular';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
@@ -9,6 +9,7 @@ import { AstraPage } from '../astra/astra.page';
 import { ScanFoodPage } from '../scan-food/scan-food.page';
 import { AddMealSheetComponent, AddMealChoice } from '../components/add-meal-sheet/add-meal-sheet.component';
 import { ToastService } from '../services/toast.service';
+import { DialogService } from '../services/dialog.service';
 import { SettingsService } from '../services/settings.service';
 import {
   DailyLog,
@@ -39,8 +40,10 @@ export class TodayPage implements OnInit, OnDestroy {
   mealIcons = MEAL_ICONS;
   waterGoal = 3;
   loaded = false;
+  calendarOpen = false;
 
   private subs: Subscription[] = [];
+  private backSub?: Subscription;
   private waterUpdate$ = new Subject<{ date: string; liters: number }>();
   private longPressTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -54,8 +57,8 @@ export class TodayPage implements OnInit, OnDestroy {
 
   constructor(
     private mealService: MealService,
-    private alertCtrl: AlertController,
-    private loadingCtrl: LoadingController,
+    private dialog: DialogService,
+    private platform: Platform,
     private modalCtrl: ModalController,
     private router: Router,
     private route: ActivatedRoute,
@@ -77,10 +80,20 @@ export class TodayPage implements OnInit, OnDestroy {
         this.mealService.updateWater(date, liters);
       })
     );
+    // Back closes a swiped-open meal row before anything else.
+    this.backSub = this.platform.backButton.subscribeWithPriority(50, (next) => {
+      if (this.openMealId) this.openMealId = null;
+      else next();
+    });
   }
 
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
+    this.backSub?.unsubscribe();
+  }
+
+  ionViewWillLeave(): void {
+    this.openMealId = null;
   }
 
   async openAstra(): Promise<void> {
@@ -108,10 +121,7 @@ export class TodayPage implements OnInit, OnDestroy {
       this.todayKey = getTodayKey();
       this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
     }
-    const loading = await this.loadingCtrl.create({ message: 'Loading...', duration: 5000 });
-    await loading.present();
     await this.mealService.loadDay(this.selectedDate);
-    await loading.dismiss();
     this.loaded = true;
   }
 
@@ -176,11 +186,9 @@ export class TodayPage implements OnInit, OnDestroy {
     this.onDateChange();
   }
 
+  /** Switching days doesn't block the screen: the day fills in when it arrives. */
   async onDateChange(): Promise<void> {
-    const loading = await this.loadingCtrl.create({ message: 'Loading...', duration: 5000 });
-    await loading.present();
     await this.mealService.loadDay(this.selectedDate);
-    await loading.dismiss();
   }
 
   goDay(offset: number): void {
@@ -191,25 +199,19 @@ export class TodayPage implements OnInit, OnDestroy {
     this.onDateChange();
   }
 
-  async openDatePicker(): Promise<void> {
-    const alert = await this.alertCtrl.create({
-      header: 'Select Date',
-      inputs: [{ name: 'date', type: 'date', value: this.selectedDate }],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Go',
-          handler: (data) => {
-            if (data.date) {
-              this.selectedDate = data.date;
-              this.todayKey = getTodayKey();
-              this.onDateChange();
-            }
-          },
-        },
-      ],
-    });
-    await alert.present();
+  /** A day tapped in the calendar sheet: go there and close the sheet. */
+  onCalendarPick(event: Event): void {
+    const value = (event as CustomEvent).detail?.value;
+    const date = typeof value === 'string' ? value.slice(0, 10) : '';
+    if (date) this.pickDate(date);
+  }
+
+  pickDate(date: string): void {
+    this.calendarOpen = false;
+    this.todayKey = getTodayKey();
+    if (date === this.selectedDate) return;
+    this.selectedDate = date > this.todayKey ? this.todayKey : date;
+    this.onDateChange();
   }
 
   macroPercent(current: number, goal: number): number {
@@ -245,14 +247,22 @@ export class TodayPage implements OnInit, OnDestroy {
     try {
       if (data.kind === 'template') {
         await this.mealService.applyTemplate(date, data.template);
-        this.toastService.success(`${data.template.name} added`);
+        this.toastService.success(`${data.template.name} added to ${this.dayWord(date)}`);
       } else {
         await this.mealService.addMeal(date, data.name, data.icon);
-        this.toastService.success(`${data.name} added`);
+        this.toastService.success(`${data.name} added to ${this.dayWord(date)}`);
       }
     } catch {
-      this.toastService.error('Could not add the meal. Please try again.');
+      this.toastService.error("Couldn't add the meal", { detail: 'Check your connection and try again' });
     }
+  }
+
+  /** "today", "yesterday" or "Thu 17 Dec", for toasts about a day. */
+  private dayWord(date: string): string {
+    if (date === getTodayKey()) return 'today';
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    if (date === toDateKey(y)) return 'yesterday';
+    return this.formatDayLabel(date);
   }
 
   private formatDayLabel(date: string): string {
@@ -387,10 +397,9 @@ export class TodayPage implements OnInit, OnDestroy {
     try {
       const template: MealTemplate = { id: generateId(), name: meal.name, icon: meal.icon, items: meal.items.map((i) => ({ ...i })) };
       await this.mealService.saveTemplate(template);
-      this.success();
-      this.toastService.success(`"${meal.name}" saved as a template`);
+      this.toastService.success(`${meal.name} saved as a template`, { icon: 'bookmark-outline' });
     } catch {
-      this.toastService.error('Could not save the template. Please try again.');
+      this.toastService.error("Couldn't save the template", { action: { label: 'Retry', handler: () => this.saveMealTemplate(meal) } });
     }
   }
 
@@ -402,18 +411,12 @@ export class TodayPage implements OnInit, OnDestroy {
     const kcal = Math.round(calculateMealMacros(meal).calories);
     const n = meal.items.length;
     const day = this.isToday ? 'today' : this.formatDayLabel(this.selectedDate);
-    const alert = await this.alertCtrl.create({
-      header: `Delete ${meal.name}?`,
+    const ok = await this.dialog.confirm({
+      title: `Delete ${meal.name}?`,
       message: `${n} ${n === 1 ? 'item' : 'items'} · ${kcal.toLocaleString()} kcal will be removed from ${day}.`,
-      cssClass: 'confirm-alert',
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        { text: 'Delete', role: 'destructive', cssClass: 'alert-danger' },
-      ],
+      danger: true,
     });
-    await alert.present();
-    const { role } = await alert.onDidDismiss();
-    if (role === 'destructive') {
+    if (ok) {
       await this.deleteMeal(meal);
     } else {
       this.openMealId = null;
@@ -427,18 +430,19 @@ export class TodayPage implements OnInit, OnDestroy {
     try {
       await this.mealService.removeMeal(date, meal.id);
     } catch {
-      this.toastService.error('Could not delete the meal. Please try again.');
+      this.toastService.error("Couldn't delete the meal", { action: { label: 'Retry', handler: () => this.deleteMeal(meal) } });
       return;
     }
-    Haptics.impact({ style: ImpactStyle.Medium }).catch(() => {});
-    this.toastService.success(`${meal.name} deleted`, 5000, {
-      label: 'Undo',
-      handler: async () => {
+    const n = meal.items.length;
+    this.toastService.success(`${meal.name} deleted`, {
+      detail: n ? `${n} ${n === 1 ? 'item' : 'items'} · ${Math.round(calculateMealMacros(meal).calories).toLocaleString()} kcal` : undefined,
+      icon: 'trash-outline',
+      action: { label: 'Undo', handler: async () => {
         await this.mealService.restoreMeal(date, meal, index < 0 ? Number.MAX_SAFE_INTEGER : index);
         // restoreMeal reloads that day; switch back if the user moved on to another day.
         if (date !== this.selectedDate) await this.mealService.loadDay(this.selectedDate);
         else if (date !== getTodayKey()) await this.mealService.loadDay(date);
-      },
+      } },
     });
     if (date !== getTodayKey()) await this.mealService.loadDay(date);
   }
@@ -447,59 +451,32 @@ export class TodayPage implements OnInit, OnDestroy {
     Haptics.impact({ style: ImpactStyle.Light }).catch(() => navigator.vibrate?.(8));
   }
 
-  private success(): void {
-    Haptics.notification({ type: NotificationType.Success }).catch(() => {});
-  }
 
   async renameMeal(meal: Meal): Promise<void> {
-    const alert = await this.alertCtrl.create({
-      header: 'Rename Meal',
-      inputs: [
-        { name: 'name', type: 'text', value: meal.name, placeholder: 'Meal name' },
-      ],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Save',
-          handler: (data) => {
-            const name = (data.name || '').trim();
-            if (name && name !== meal.name) {
-              this.mealService.renameMeal(this.selectedDate, meal.id, name, meal.icon);
-            }
-          },
-        },
-      ],
-    });
-    await alert.present();
+    const name = await this.dialog.prompt({ title: 'Rename meal', value: meal.name, placeholder: 'Meal name', maxlength: 40 });
+    if (name && name !== meal.name) {
+      this.mealService.renameMeal(this.selectedDate, meal.id, name, meal.icon);
+    }
   }
 
   async setWaterCustom(): Promise<void> {
-    const alert = await this.alertCtrl.create({
-      header: 'Set Water Intake',
-      inputs: [
-        {
-          name: 'liters',
-          type: 'number',
-          value: this.log?.waterIntake ?? 0,
-          placeholder: 'Liters (e.g. 3.5)',
-          min: 0,
-        },
-      ],
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Set',
-          handler: (data) => {
-            const val = parseFloat(data.liters);
-            if (!isNaN(val) && val >= 0 && this.log) {
-              this.log.waterIntake = Math.round(val * 100) / 100;
-              this.waterUpdate$.next({ date: this.selectedDate, liters: this.log.waterIntake });
-            }
-          },
-        },
-      ],
+    const goal = this.waterGoal;
+    const value = await this.dialog.prompt({
+      title: 'Set water intake',
+      message: `Total for ${this.isToday ? 'today' : this.formatDayLabel(this.selectedDate)} · goal ${goal} L`,
+      icon: 'water-outline',
+      value: this.log?.waterIntake ?? 0,
+      placeholder: 'e.g. 2.5',
+      inputMode: 'decimal',
+      suffix: 'L',
+      chips: [1, 1.5, 2, 2.5, 3].filter((v) => v !== goal).concat(goal).sort((a, b) => a - b)
+        .map((v) => ({ label: `${v} L`, value: String(v) })),
     });
-    await alert.present();
+    const val = value === null ? NaN : parseFloat(value);
+    if (!isNaN(val) && val >= 0 && this.log) {
+      this.log.waterIntake = Math.round(val * 100) / 100;
+      this.waterUpdate$.next({ date: this.selectedDate, liters: this.log.waterIntake });
+    }
   }
 
   /** From the water tube: saved after the swipe settles (debounced). */

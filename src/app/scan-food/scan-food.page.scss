@@ -445,39 +445,6 @@ ion-content.scan {
 .btn.big { padding: 15px 16px; border-radius: 16px; font-size: 15.5px; font-weight: 800; }
 .btn.done { background: rgba(var(--ion-color-success-rgb), 0.15); color: var(--ion-color-success); }
 
-.added-toast {
-  position: fixed;
-  left: 14px;
-  right: 14px;
-  bottom: calc(16px + var(--ion-safe-area-bottom, 0px));
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--ion-text-color);
-  color: var(--ion-background-color);
-  font-size: 14px;
-  font-weight: 700;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-  animation: rise 0.25s ease-out;
-
-  ion-icon { color: var(--ion-color-success); font-size: 19px; flex: none; }
-
-  button {
-    margin-left: auto;
-    border: 0;
-    background: none;
-    color: var(--ion-color-primary);
-    filter: brightness(1.35);
-    font: inherit;
-    font-weight: 800;
-    cursor: pointer;
-  }
-}
-
-@keyframes rise { from { transform: translateY(16px); opacity: 0; } }
 
 // ── Error ──
 .err {

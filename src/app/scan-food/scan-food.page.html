@@ -146,11 +146,6 @@
   </section>
 </ion-content>
 
-<!-- Toast for undo after adding -->
-<div class="added-toast" *ngIf="added && stage === 'results'" role="status">
-  <ion-icon name="checkmark-circle"></ion-icon>{{ added.itemIds.length }} item{{ added.itemIds.length === 1 ? '' : 's' }} added to {{ meal.name }}
-  <button type="button" (click)="undoAdd()">Undo</button>
-</div>
 
 <!-- ───────── 4 · Edit sheet ───────── -->
 <div class="sheet-ov" *ngIf="editing" (click)="closeEdit()"></div>

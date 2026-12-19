@@ -2,11 +2,40 @@
   <!-- Speed dial: Scan meal / Ask Milo -->
   <app-quick-fab slot="fixed" (scan)="openScan()" (milo)="openAstra()"></app-quick-fab>
 
+  <!-- Calendar: tap the date under the title; tapping a day jumps straight to it -->
+  <ion-modal
+    class="settings-sheet date-sheet"
+    [isOpen]="calendarOpen"
+    [breakpoints]="[0, 1]"
+    [initialBreakpoint]="1"
+    [handle]="true"
+    (didDismiss)="calendarOpen = false">
+    <ng-template>
+      <div class="sheet cal-sheet">
+        <div class="cal-head">
+          <h2>Pick a day</h2>
+          <button type="button" class="mini" *ngIf="!isToday" (click)="pickDate(todayKey)">
+            <ion-icon name="today-outline"></ion-icon>Today
+          </button>
+        </div>
+        <ion-datetime
+          presentation="date"
+          size="cover"
+          [value]="selectedDate"
+          [max]="todayKey"
+          [firstDayOfWeek]="1"
+          [showDefaultButtons]="false"
+          (ionChange)="onCalendarPick($event)">
+        </ion-datetime>
+      </div>
+    </ng-template>
+  </ion-modal>
+
   <div class="page">
     <header class="page-head">
       <div class="tt">
         <h1 class="page-title">{{ dayTitle }}</h1>
-        <button type="button" class="page-sub" (click)="openDatePicker()" aria-label="Pick a date">
+        <button type="button" class="page-sub" (click)="calendarOpen = true" aria-label="Pick a date" aria-haspopup="dialog">
           {{ dateLabel }}<ion-icon name="chevron-down"></ion-icon>
         </button>
       </div>
