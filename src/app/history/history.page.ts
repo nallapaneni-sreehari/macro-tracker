@@ -36,6 +36,8 @@ interface WeekView {
 }
 
 const WEEKS_PER_PAGE = 4;
+/** Logged days fetched per request; older ones load while scrolling. */
+const PAGE_DAYS = 35;
 
 /**
  * History: a week-grouped feed of logged days. Tap a day to see its meals and
@@ -59,6 +61,11 @@ export class HistoryPage implements OnInit, OnDestroy {
   added = new Set<string>();
 
   private days: DayView[] = [];
+  /** Every day fetched so far, newest first. */
+  private logs: DailyLog[] = [];
+  /** The server has older days than the ones fetched. */
+  private more = false;
+  private fetchingOlder = false;
   private sub?: Subscription;
   private loadId = 0;
 
@@ -73,7 +80,7 @@ export class HistoryPage implements OnInit, OnDestroy {
     // Goals arrive asynchronously; re-judge days when they change.
     this.sub = this.mealService.goals$.subscribe((g) => {
       this.goals = g;
-      if (this.loaded) this.rebuild(this.days.map((d) => d.log));
+      if (this.loaded) this.rebuild(this.logs);
     });
   }
 
@@ -87,7 +94,7 @@ export class HistoryPage implements OnInit, OnDestroy {
   }
 
   get hasMoreWeeks(): boolean {
-    return this.visibleWeeks < this.weeks.length;
+    return this.visibleWeeks < this.weeks.length || this.more;
   }
 
   get shownWeeks(): WeekView[] {
@@ -102,8 +109,9 @@ export class HistoryPage implements OnInit, OnDestroy {
     this.openKey = this.openKey === day.key ? null : day.key;
   }
 
-  loadMore(event: Event): void {
+  async loadMore(event: Event): Promise<void> {
     this.visibleWeeks += WEEKS_PER_PAGE;
+    if (this.visibleWeeks >= this.weeks.length && this.more) await this.fetchOlder();
     (event.target as HTMLIonInfiniteScrollElement).complete();
   }
 
@@ -192,11 +200,45 @@ export class HistoryPage implements OnInit, OnDestroy {
 
   private async load(): Promise<void> {
     const id = ++this.loadId;
-    const [dates, templates] = await Promise.all([this.mealService.getLoggedDates(), this.mealService.getTemplates()]);
-    const logs = await Promise.all(dates.map((d) => this.mealService.peekDay(d).catch(() => null)));
+    const templates = this.mealService.getTemplates();
+
+    // First visit: show this device's copy straight away, then refresh from the server.
+    if (!this.loaded) {
+      const local = await this.mealService.getDayLogs({ limit: PAGE_DAYS }, true).catch(() => null);
+      if (id !== this.loadId) return;
+      if (local?.logs.length) this.show(local.logs, local.more);
+    }
+
+    // One request for everything on screen (it was one request per logged day).
+    const limit = Math.min(400, Math.max(PAGE_DAYS, this.logs.length));
+    const page = await this.mealService.getDayLogs({ limit }).catch(() => null);
+    const saved = await templates.catch(() => this.templates);
     if (id !== this.loadId) return;
-    this.templates = templates;
-    this.rebuild(logs.filter((l): l is DailyLog => !!l));
+    this.templates = saved;
+    if (page) this.show(page.logs, page.more);
+    else if (!this.loaded) this.show([], false);
+  }
+
+  /** Next page of older days, when scrolling past the last loaded week. */
+  private async fetchOlder(): Promise<void> {
+    const oldest = this.logs[this.logs.length - 1]?.date;
+    if (!oldest || this.fetchingOlder) return;
+    this.fetchingOlder = true;
+    try {
+      const page = await this.mealService.getDayLogs({ before: oldest, limit: PAGE_DAYS });
+      const seen = new Set(this.logs.map((l) => l.date));
+      this.show(this.logs.concat(page.logs.filter((l) => !seen.has(l.date))), page.more);
+    } catch {
+      this.toastService.error("Couldn't load older days", { action: { label: 'Retry', handler: () => this.fetchOlder() } });
+    } finally {
+      this.fetchingOlder = false;
+    }
+  }
+
+  private show(logs: DailyLog[], more: boolean): void {
+    this.logs = logs;
+    this.more = more;
+    this.rebuild(logs);
     if (!this.loaded) this.openKey = this.weeks[0]?.days[0]?.key ?? null; // open the newest day on first load
     this.loaded = true;
   }

@@ -10,7 +10,7 @@ import { Capacitor } from '@capacitor/core';
 export class AppBannerComponent implements OnInit, OnDestroy {
   visible = false;
   readonly apkUrl =
-    'https://github.com/nallapaneni-sreehari/macro-tracker/releases/download/release-v1.0/MacroTracker.apk';
+    'https://github.com/nallapaneni-sreehari/macro-tracker/releases/latest/download/MacroTracker.apk';
 
   private observer?: ResizeObserver;
 

@@ -73,21 +73,14 @@ export class SettingsService {
   // ── Data management ──
 
   async clearAllData(): Promise<void> {
-    const keys = await this.storage.keys();
-    for (const key of keys) {
-      await this.storage.remove(key);
-    }
+    await this.storage.clearAllData(); // one request, not one per saved day
     this.profile$.next(DEFAULT_PROFILE);
     this.settings$.next(DEFAULT_SETTINGS);
     this.applyTheme('aurora', 'system');
   }
 
   async exportData(): Promise<string> {
-    const keys = await this.storage.keys();
-    const data: Record<string, any> = {};
-    for (const key of keys) {
-      data[key] = await this.storage.get(key);
-    }
+    const data = await this.storage.exportAll(); // one request, not one per saved day
     return JSON.stringify(data, null, 2);
   }
 }

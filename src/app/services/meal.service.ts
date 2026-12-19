@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, firstValueFrom } from 'rxjs';
-import { StorageService } from './storage.service';
+import { LogQuery, StorageService } from './storage.service';
 import {
+  DaySummary,
   DailyLog,
   Meal,
   FoodItem,
@@ -44,7 +45,7 @@ export class MealService {
         );
         if (res?.value) {
           this.goals$.next(res.value);
-          await this.storage.set(this.GOALS_KEY, res.value);
+          await this.storage.setLocal(this.GOALS_KEY, res.value); // just a local copy: don't write it back
         }
       } catch { /* offline — local value already applied */ }
     }
@@ -197,7 +198,7 @@ export class MealService {
         );
         if (res?.value) {
           this.goals$.next(res.value);
-          await this.storage.set(this.GOALS_KEY, res.value);
+          await this.storage.setLocal(this.GOALS_KEY, res.value); // just a local copy: don't write it back
         }
       } catch { /* offline */ }
     }
@@ -309,6 +310,23 @@ export class MealService {
   }
 
   // ── History ──
+
+  /**
+   * Logged days, newest first, in one request (History).
+   * localOnly reads this device's copy: instant, for drawing before the server answers.
+   */
+  async getDayLogs(q: LogQuery, localOnly = false): Promise<{ logs: DailyLog[]; more: boolean }> {
+    const page = localOnly ? await this.storage.getLocalLogs<DailyLog>(q) : await this.storage.getLogs<DailyLog>(q);
+    const logs = page.days
+      .map((d) => this.normalizeLog({ ...d.log, date: d.log.date || d.date }))
+      .filter((l): l is DailyLog => !!l);
+    return { logs, more: page.more };
+  }
+
+  /** Totals per day for [from, to] in one small request (Trends). */
+  getDaySummaries(from: string, to: string, localOnly = false): Promise<Record<string, DaySummary>> {
+    return localOnly ? this.storage.getLocalSummaries(from, to) : this.storage.getSummaries(from, to);
+  }
 
   async getLoggedDates(): Promise<string[]> {
     const allKeys = await this.storage.keys();
