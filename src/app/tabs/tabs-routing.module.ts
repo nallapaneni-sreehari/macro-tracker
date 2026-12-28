@@ -28,6 +28,10 @@ const routes: Routes = [
         loadChildren: () => import('../settings/settings.module').then(m => m.SettingsPageModule)
       },
       {
+        path: 'journal',
+        loadChildren: () => import('../journal/journal.module').then(m => m.JournalPageModule)
+      },
+      {
         path: 'meal/:date/:mealId',
         loadChildren: () => import('../meal-detail/meal-detail.module').then(m => m.MealDetailPageModule)
       },

@@ -267,3 +267,83 @@
 }
 
 .rv { display: inline-flex; align-items: center; }
+
+// ── Meal reminders ──
+.note.warn { color: var(--ion-color-warning-shade, var(--ion-color-warning)); }
+
+.sheet .caption { margin: 20px 4px 8px; }
+
+ion-toggle.passive { pointer-events: none; }
+.row:disabled { opacity: 0.55; cursor: default; }
+.busy { width: 18px; height: 18px; color: var(--ion-color-primary); }
+
+.time {
+  flex: none;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--ion-text-color);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color-scheme: light dark;
+
+  &:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 1px; }
+}
+
+.intervals {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin: 0 14px 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(var(--ion-text-color-rgb), 0.05);
+
+  button {
+    padding: 8px 0;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: var(--ion-color-medium);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s ease, color 0.15s ease;
+
+    &.on {
+      background: var(--app-surface);
+      color: var(--ion-color-primary);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+    &:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 1px; }
+  }
+}
+
+.test-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ui-primary-soft);
+  color: var(--ion-color-primary);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+
+  ion-icon { font-size: 17px; }
+  ion-spinner { width: 17px; height: 17px; }
+  &:disabled { opacity: 0.6; }
+  &:active { transform: scale(0.99); }
+}

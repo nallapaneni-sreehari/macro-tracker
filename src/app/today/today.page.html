@@ -1,6 +1,6 @@
 <ion-content class="ui-page today-page">
-  <!-- Speed dial: Scan meal / Ask Milo -->
-  <app-quick-fab slot="fixed" (scan)="openScan()" (milo)="openAstra()"></app-quick-fab>
+  <!-- Log bar: speak or type a meal, scan it, or ask Milo -->
+  <app-log-bar slot="fixed" [date]="selectedDate" (scan)="openScan()" (milo)="openAstra()"></app-log-bar>
 
   <!-- Calendar: tap the date under the title; tapping a day jumps straight to it -->
   <ion-modal
@@ -40,6 +40,9 @@
         </button>
       </div>
       <div class="page-actions">
+        <button type="button" class="icon-btn journal-btn" (click)="openJournal()" [attr.aria-label]="notes && !notes.length ? 'Journal, no note for this day yet' : 'Journal'">
+          <ion-icon name="book-outline"></ion-icon><i class="dot" *ngIf="notes && !notes.length"></i>
+        </button>
         <button type="button" class="icon-btn" aria-label="Previous day" (click)="goDay(-1)">
           <ion-icon name="chevron-back"></ion-icon>
         </button>
@@ -78,6 +81,47 @@
       </div>
     </section>
     <ng-template #heroSkel><div class="skeleton hero-skel"></div></ng-template>
+
+    <!-- Journal check-in: a mood in one tap, or a note. Hidden per day with the X. -->
+    <section class="card checkin" *ngIf="notes && !checkinHidden" [style.--mc]="noteMood(latestNote)?.rgb">
+      <ng-container *ngIf="latestNote as n; else ask">
+        <div class="ck-h">
+          <b>{{ isToday ? "Today's note" : dayTitle + "'s note" }}</b>
+          <span class="ck-meta">{{ noteTime(n) }}<ng-container *ngIf="notes.length > 1"> · {{ notes.length }} notes</ng-container></span>
+          <button type="button" class="icon-btn sm ck-x" (click)="hideCheckin()" aria-label="Hide this card for the day"><ion-icon name="close"></ion-icon></button>
+        </div>
+        <button type="button" class="ck-sum" (click)="writeNote(n)" aria-label="Edit this note">
+          <span class="em" [class.none]="!noteMood(n)">
+            <ng-container *ngIf="noteMood(n) as m; else plainNote">{{ m.emoji }}</ng-container>
+            <ng-template #plainNote><ion-icon name="document-text-outline"></ion-icon></ng-template>
+          </span>
+          <span class="tx">
+            <span class="p">{{ n.text || 'Feeling ' + (noteMood(n)?.label || '').toLowerCase() }}</span>
+            <span class="chips" *ngIf="n.tags.length">
+              <span class="chip sm" *ngFor="let t of noteTags(n)"><ion-icon [name]="t.icon"></ion-icon>{{ t.label }}</span>
+            </span>
+          </span>
+        </button>
+        <div class="ck-foot">
+          <button type="button" class="mini" (click)="writeNote()"><ion-icon name="add"></ion-icon>Add another</button>
+          <button type="button" class="mini muted" (click)="openJournal()">Journal<ion-icon name="chevron-forward"></ion-icon></button>
+        </div>
+      </ng-container>
+      <ng-template #ask>
+        <div class="ck-h">
+          <b>{{ checkinQuestion }}</b>
+          <button type="button" class="icon-btn sm ck-x" (click)="hideCheckin()" aria-label="Hide this card for the day"><ion-icon name="close"></ion-icon></button>
+        </div>
+        <div class="ck-moods">
+          <button type="button" class="mood" *ngFor="let m of moods" [style.--mc]="m.rgb" (click)="writeNote(undefined, m.value)" [attr.aria-label]="'Feeling ' + m.label">
+            <span>{{ m.emoji }}</span>{{ m.label }}
+          </button>
+        </div>
+        <button type="button" class="ck-add" (click)="writeNote()">
+          <ion-icon name="create-outline"></ion-icon>Add a note about {{ isToday ? 'today' : (dayTitle === 'Yesterday' ? 'yesterday' : dayTitle) }}…
+        </button>
+      </ng-template>
+    </section>
 
     <!-- Macros -->
     <h3 class="caption">Macros</h3>

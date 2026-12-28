@@ -76,3 +76,11 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+// Tell the web app whether push is set up (Firebase's google-services.json is present).
+// Without it, Firebase isn't started and calling PushNotifications.register() would crash
+// the app, so the app reads https://localhost/native-config.json first (NativeConfig in push.service.ts).
+// Written on every build, after `npx cap sync` has refreshed assets/public.
+def nativeConfig = file('src/main/assets/public/native-config.json')
+nativeConfig.parentFile.mkdirs()
+nativeConfig.text = groovy.json.JsonOutput.toJson([push: file('google-services.json').exists()])

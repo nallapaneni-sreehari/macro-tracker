@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, OnDestroy } from '@angular/core';
+import { Component, HostListener, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { ModalController, Platform } from '@ionic/angular';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -11,6 +11,10 @@ import { AddMealSheetComponent, AddMealChoice } from '../components/add-meal-she
 import { ToastService } from '../services/toast.service';
 import { DialogService } from '../services/dialog.service';
 import { SettingsService } from '../services/settings.service';
+import { LogBarComponent } from '../components/log-bar/log-bar.component';
+import { JournalEditorComponent } from '../components/journal-editor/journal-editor.component';
+import { JournalService } from '../services/journal.service';
+import { JOURNAL_TAGS, JournalEntry, JournalTag, MOODS, Mood, moodOf } from '../models/journal.model';
 import {
   DailyLog,
   Meal,
@@ -32,6 +36,7 @@ import {
   standalone: false,
 })
 export class TodayPage implements OnInit, OnDestroy {
+  @ViewChild(LogBarComponent) logBar?: LogBarComponent;
   log: DailyLog | null = null;
   goals: MacroGoals = { calories: 2000, protein: 150, carbs: 250, fat: 65, fiber: 30 };
   dailyMacros: Macros = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
@@ -41,6 +46,11 @@ export class TodayPage implements OnInit, OnDestroy {
   waterGoal = 3;
   loaded = false;
   calendarOpen = false;
+
+  /** Journal notes for the day shown (null until loaded) and whether its check-in card was hidden. */
+  notes: JournalEntry[] | null = null;
+  checkinHidden = false;
+  readonly moods = MOODS;
 
   private subs: Subscription[] = [];
   private backSub?: Subscription;
@@ -63,7 +73,8 @@ export class TodayPage implements OnInit, OnDestroy {
     private router: Router,
     private route: ActivatedRoute,
     private toastService: ToastService,
-    private settingsService: SettingsService
+    private settingsService: SettingsService,
+    private journal: JournalService
   ) {}
 
   ngOnInit(): void {
@@ -74,10 +85,18 @@ export class TodayPage implements OnInit, OnDestroy {
           this.dailyMacros = calculateDailyMacros(log);
         }
       }),
+      // A tapped meal reminder opens /tabs/today?date=…&log=Breakfast, also when Today is already open.
+      this.route.queryParamMap.subscribe((p) => {
+        const meal = p.get('log');
+        if (meal) this.openLogFor(meal, p.get('date'));
+      }),
       this.mealService.goals$.subscribe((g) => (this.goals = g)),
       this.settingsService.settings$.subscribe((st) => (this.waterGoal = st.waterGoal || 3)),
       this.waterUpdate$.pipe(debounceTime(800)).subscribe(({ date, liters }) => {
         this.mealService.updateWater(date, liters);
+      }),
+      this.journal.changed$.subscribe((date) => {
+        if (date === this.selectedDate) this.notes = this.journal.cached(date) ?? this.notes;
       })
     );
     // Back closes a swiped-open meal row before anything else.
@@ -87,6 +106,18 @@ export class TodayPage implements OnInit, OnDestroy {
     });
   }
 
+  /** Open the log bar for a meal, on the day the reminder was about. */
+  private async openLogFor(meal: string, date: string | null): Promise<void> {
+    this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= getTodayKey() && date !== this.selectedDate) {
+      this.selectedDate = date;
+      this.todayKey = getTodayKey();
+      this.loadNotes();
+      await this.mealService.loadDay(date);
+    }
+    setTimeout(() => this.logBar?.openFor(meal), 350); // after the page and bar have rendered
+  }
+
   ngOnDestroy(): void {
     this.subs.forEach((s) => s.unsubscribe());
     this.backSub?.unsubscribe();
@@ -94,6 +125,7 @@ export class TodayPage implements OnInit, OnDestroy {
 
   ionViewWillLeave(): void {
     this.openMealId = null;
+    this.logBar?.close();
   }
 
   async openAstra(): Promise<void> {
@@ -121,6 +153,7 @@ export class TodayPage implements OnInit, OnDestroy {
       this.todayKey = getTodayKey();
       this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
     }
+    this.loadNotes();
     await this.mealService.loadDay(this.selectedDate);
     this.loaded = true;
   }
@@ -188,7 +221,76 @@ export class TodayPage implements OnInit, OnDestroy {
 
   /** Switching days doesn't block the screen: the day fills in when it arrives. */
   async onDateChange(): Promise<void> {
+    this.loadNotes();
     await this.mealService.loadDay(this.selectedDate);
+  }
+
+  // ───────────── Journal check-in ─────────────
+
+  /** The day's notes: what's loaded already at once, then the stored copy. */
+  private loadNotes(): void {
+    const date = this.selectedDate;
+    this.notes = this.journal.cached(date) ?? null;
+    this.checkinHidden = hiddenCheckins().includes(date);
+    this.journal.day(date).then(
+      (list) => { if (date === this.selectedDate) this.notes = list; },
+      () => { if (date === this.selectedDate && !this.notes) this.notes = []; },
+    );
+  }
+
+  /** The newest note of the day, shown on the card. */
+  get latestNote(): JournalEntry | null {
+    return this.notes?.length ? this.notes[this.notes.length - 1] : null;
+  }
+
+  noteMood(e: JournalEntry | null): Mood | undefined {
+    return moodOf(e?.mood);
+  }
+
+  noteTags(e: JournalEntry): JournalTag[] {
+    return JOURNAL_TAGS.filter((t) => e.tags.includes(t.id));
+  }
+
+  noteTime(e: JournalEntry): string {
+    return new Date(e.createdAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  }
+
+  /** "How's your day going?" today, "How was Friday?" for past days. */
+  get checkinQuestion(): string {
+    if (this.isToday) return "How's your day going?";
+    return `How was ${this.dayTitle === 'Yesterday' ? 'yesterday' : this.dayTitle}?`;
+  }
+
+  /** Write a note for the day shown; a face tapped on the card comes along as the mood. */
+  async writeNote(entry?: JournalEntry, startMood?: number): Promise<void> {
+    Haptics.impact({ style: ImpactStyle.Light }).catch(() => undefined);
+    const modal = await this.modalCtrl.create({
+      component: JournalEditorComponent,
+      componentProps: { date: this.selectedDate, entry, startMood, kcal: this.dailyMacros.calories },
+    });
+    await modal.present();
+  }
+
+  openJournal(): void {
+    this.router.navigate(['/tabs/journal']);
+  }
+
+  /** Hide the card for this day only (it comes back the next day). */
+  hideCheckin(): void {
+    const date = this.selectedDate;
+    setHiddenCheckins([...hiddenCheckins().filter((d) => d !== date), date]);
+    this.checkinHidden = true;
+    this.toastService.info(this.isToday ? 'Check-in hidden for today' : `Check-in hidden for ${this.dayTitle === 'Yesterday' ? 'yesterday' : this.dayTitle}`, {
+      detail: 'Your journal is still one tap away, top right.',
+      icon: 'eye-off-outline',
+      action: {
+        label: 'Undo',
+        handler: () => {
+          setHiddenCheckins(hiddenCheckins().filter((d) => d !== date));
+          if (date === this.selectedDate) this.checkinHidden = false;
+        },
+      },
+    });
   }
 
   goDay(offset: number): void {
@@ -507,4 +609,20 @@ export class TodayPage implements OnInit, OnDestroy {
   ringOffset(pct: number): number {
     return 339 - Math.min(pct, 100) / 100 * 339;
   }
+}
+
+const HIDDEN_KEY = 'mt_checkin_hidden';
+
+/** Days whose check-in card was hidden (kept on this device, the last 60). */
+function hiddenCheckins(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+
+function setHiddenCheckins(dates: string[]): void {
+  localStorage.setItem(HIDDEN_KEY, JSON.stringify(dates.slice(-60)));
 }

@@ -139,6 +139,16 @@ export class StorageService {
     return out;
   }
 
+  /** Every value on this device whose key starts with `prefix`, keyed by the rest of the key. */
+  async getLocalByPrefix<T>(prefix: string): Promise<Record<string, T>> {
+    await this.initLocal();
+    const keys = (await this._storage!.keys()).filter((k) => k.startsWith(prefix));
+    const values = await Promise.all(keys.map((k) => this._storage!.get(k)));
+    const out: Record<string, T> = {};
+    keys.forEach((k, i) => { if (values[i] != null) out[k.slice(prefix.length)] = values[i]; });
+    return out;
+  }
+
   private params(q: LogQuery): Record<string, string> {
     const p: Record<string, string> = {};
     if (q.from) p['from'] = q.from;

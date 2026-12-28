@@ -41,8 +41,32 @@ Write-Host "  Syncing docker-compose.yml and .env to VM..." -ForegroundColor Gra
 scp -i $DEPLOY_KEY macros-tracker-server/docker-compose.yml "${SERVER}:~/docker-compose.yml"
 if ($LASTEXITCODE -ne 0) { Write-Host "Failed to sync docker-compose.yml to VM." -ForegroundColor Red; exit 1 }
 
-scp -i $DEPLOY_KEY macros-tracker-server/.env "${SERVER}:~/macro-tracker.env"
-if ($LASTEXITCODE -ne 0) { Write-Host "Failed to sync .env to VM." -ForegroundColor Red; exit 1 }
+# The server gets .env with production values on top: any KEY=value line in
+# .env.production (git-ignored) replaces that key, e.g. MONGO_URI pointing at the
+# mongo container instead of the Atlas cluster used for local development.
+$keyPattern = '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*='
+$envLines = Get-Content macros-tracker-server/.env
+$overrides = [ordered]@{}
+if (Test-Path macros-tracker-server/.env.production) {
+    foreach ($line in Get-Content macros-tracker-server/.env.production) {
+        if ($line -match $keyPattern) { $overrides[$Matches[1]] = $line }
+    }
+}
+$used = @{}
+$prodLines = foreach ($line in $envLines) {
+    if ($line -match $keyPattern -and $overrides.Contains($Matches[1])) { $used[$Matches[1]] = $true; $overrides[$Matches[1]] }
+    else { $line }
+}
+$prodLines = @($prodLines) + @($overrides.Keys | Where-Object { -not $used[$_] } | ForEach-Object { $overrides[$_] })
+Write-Host "  Production overrides: $(if ($overrides.Count) { $overrides.Keys -join ', ' } else { 'none' })" -ForegroundColor Gray
+$prodEnv = Join-Path $env:TEMP "macro-tracker.prod.env"
+[IO.File]::WriteAllLines($prodEnv, [string[]]$prodLines)   # UTF-8 without BOM: a BOM would break the first key
+try {
+    scp -i $DEPLOY_KEY $prodEnv "${SERVER}:~/macro-tracker.env"
+    if ($LASTEXITCODE -ne 0) { Write-Host "Failed to sync .env to VM." -ForegroundColor Red; exit 1 }
+} finally {
+    Remove-Item $prodEnv -ErrorAction SilentlyContinue   # holds secrets: don't leave it in TEMP
+}
 
 $COMPOSE_DIR = $COMPOSE_FILE.Substring(0, $COMPOSE_FILE.LastIndexOf('/'))
 $remoteCommand = "sudo mv ~/docker-compose.yml '$COMPOSE_FILE' && sudo mv ~/macro-tracker.env '$COMPOSE_DIR/.env' && sudo chmod 600 '$COMPOSE_DIR/.env' && sudo docker pull ${DOCKER_IMAGE}:${Tag} && sudo docker compose -f '$COMPOSE_FILE' --env-file '$COMPOSE_DIR/.env' up -d --force-recreate api"

@@ -1,0 +1,127 @@
+<div class="scrim" [class.show]="open" (click)="close()" aria-hidden="true"></div>
+
+<!-- Collapsed: the bar above the tabs -->
+<div class="dock" *ngIf="!open">
+  <button type="button" class="ib milo" (click)="milo.emit()" aria-label="Ask Milo">
+    <ion-icon name="sparkles"></ion-icon>
+  </button>
+  <button type="button" class="ph" (click)="startTyping()">What did you eat?</button>
+  <button type="button" class="ib" (click)="scan.emit()" aria-label="Scan a meal with the camera">
+    <ion-icon name="camera-outline"></ion-icon>
+  </button>
+  <button type="button" class="mic" *ngIf="canSpeak" (click)="startListening()" aria-label="Speak a meal">
+    <ion-icon name="mic"></ion-icon>
+  </button>
+</div>
+
+<!-- Open: speak or type, then review -->
+<div class="card" *ngIf="open" role="dialog" aria-label="Log a meal">
+  <div class="head">
+    <button type="button" class="meal" (click)="chooseMeal()" [disabled]="mode === 'listen'">
+      {{ meal.name }}<ion-icon name="chevron-down"></ion-icon>
+    </button>
+    <span class="hint" [ngSwitch]="mode">
+      <span *ngSwitchCase="'listen'" class="rec"><i></i>{{ clock }}</span>
+      <span *ngSwitchCase="'think'"><span class="spin"></span>{{ writing ? 'Writing it down…' : 'Adding up…' }}</span>
+      <span *ngSwitchCase="'review'">Tap a food to fix it</span>
+      <span *ngSwitchCase="'type'">Type what you ate</span>
+    </span>
+    <button type="button" class="x" (click)="close()" aria-label="Close"><ion-icon name="close"></ion-icon></button>
+  </div>
+
+  <textarea
+    *ngIf="mode === 'type'"
+    #box
+    class="box"
+    rows="3"
+    maxlength="500"
+    placeholder="e.g. 2 idlis with sambar and a filter coffee"
+    [(ngModel)]="draft"
+    (keydown.enter)="onEnter($event)"></textarea>
+
+  <div class="words" *ngIf="mode === 'listen' || mode === 'think' || mode === 'review'" [class.live]="mode === 'listen'">
+    <ng-container *ngFor="let p of parts">
+      <button
+        *ngIf="p.row; else plain"
+        type="button"
+        class="tok"
+        [class.warn]="p.row.unsure && !p.row.checked"
+        [class.sel]="p.row.key === selKey && mode === 'review'"
+        (click)="select(p.row)">{{ p.text }}<span class="as" *ngIf="mode === 'review' && alias(p.row)">{{ alias(p.row) }}</span><sup *ngIf="mode === 'review'">{{ kcal(p.row) }}</sup></button>
+      <ng-template #plain><span (click)="editText()">{{ p.text }}</span></ng-template>
+    </ng-container>
+    <span class="caret" *ngIf="mode === 'listen'"></span>
+    <span class="ph2" *ngIf="mode === 'listen' && !text && !partial">Listening… say what you ate</span>
+  </div>
+
+  <div class="also" *ngIf="mode === 'review' && unplaced.length">
+    Also
+    <button type="button" class="tok" *ngFor="let r of unplaced" [class.warn]="r.unsure && !r.checked" [class.sel]="r.key === selKey" (click)="select(r)">
+      {{ r.name }}<sup>{{ kcal(r) }}</sup>
+    </button>
+  </div>
+
+  <!-- Fix the selected food -->
+  <div class="fix" *ngIf="mode === 'review' && selected as r">
+    <div class="fx-top">
+      <span class="fx-name"><b>{{ r.name }}</b><small>{{ amount(r) }} · {{ kcal(r) }} kcal</small></span>
+      <button type="button" class="rm" (click)="remove(r)" aria-label="Remove {{ r.name }}"><ion-icon name="trash-outline"></ion-icon></button>
+    </div>
+    <div class="chips" *ngIf="!isCounted(r); else stepper">
+      <span class="q" *ngIf="r.unsure && !r.checked">How much?</span>
+      <button type="button" class="chip" *ngFor="let c of choices(r)" [class.on]="c.mult === r.mult" (click)="pick(r, c.mult)">{{ c.label }}</button>
+    </div>
+    <ng-template #stepper>
+      <div class="chips">
+        <span class="step">
+          <button type="button" (click)="step(r, -1)" aria-label="One less">−</button>
+          <b>{{ count(r) }}</b>
+          <button type="button" (click)="step(r, 1)" aria-label="One more">+</button>
+        </span>
+        <span class="q">{{ r.portionUnit }}{{ count(r) > 1 ? 's' : '' }}</span>
+      </div>
+    </ng-template>
+  </div>
+
+  <div class="tot" *ngIf="mode === 'review' && rows.length">
+    <div class="tl">
+      <span><b>{{ total('calories') | number: '1.0-0' }} kcal</b> · {{ rows.length }} {{ rows.length === 1 ? 'item' : 'items' }}</span>
+      <span class="pcf">
+        <span class="p"><i></i>{{ total('protein') | number: '1.0-0' }} g</span>
+        <span class="c"><i></i>{{ total('carbs') | number: '1.0-0' }} g</span>
+        <span class="f"><i></i>{{ total('fat') | number: '1.0-0' }} g</span>
+      </span>
+    </div>
+    <div class="stack">
+      <i class="p" [style.flex]="total('protein') * 4"></i><i class="c" [style.flex]="total('carbs') * 4"></i><i class="f" [style.flex]="total('fat') * 9"></i>
+    </div>
+  </div>
+  <div class="tot" *ngIf="mode === 'think'"><div class="shim" style="width: 60%"></div><div class="shim"></div></div>
+  <div class="wave" #wave *ngIf="mode === 'listen'" aria-hidden="true">
+    <i *ngFor="let b of bars"></i>
+  </div>
+
+  <div class="miss" *ngIf="mode === 'empty'">
+    <span class="ei"><ion-icon name="mic-off-outline"></ion-icon></span>
+    <span><b>{{ msg.title }}</b><small>{{ msg.text }}</small></span>
+  </div>
+
+  <div class="tools">
+    <button type="button" class="tb" *ngIf="mode !== 'type'" (click)="startTyping()" aria-label="Type instead">
+      <ion-icon name="text-outline"></ion-icon>
+    </button>
+    <button
+      type="button"
+      class="tb"
+      *ngIf="canSpeak && mode !== 'empty'"
+      [class.rec]="mode === 'listen'"
+      [disabled]="mode === 'think'"
+      (click)="mode === 'listen' ? stopListening() : startListening(mode === 'review')"
+      [attr.aria-label]="mode === 'listen' ? 'Stop listening' : mode === 'review' ? 'Say more' : 'Speak instead'">
+      <ion-icon [name]="mode === 'listen' ? 'stop' : 'mic-outline'"></ion-icon>
+    </button>
+    <button type="button" class="send" [disabled]="primaryDisabled" (click)="primary()">
+      {{ primaryLabel }}<ion-icon [name]="mode === 'review' || mode === 'think' ? 'checkmark' : mode === 'empty' ? 'refresh' : 'arrow-forward'"></ion-icon>
+    </button>
+  </div>
+</div>

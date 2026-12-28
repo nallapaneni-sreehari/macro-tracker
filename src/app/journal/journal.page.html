@@ -1,0 +1,98 @@
+<ion-content class="ui-page journal-page">
+  <div class="page">
+    <header class="page-head">
+      <div class="tt">
+        <button type="button" class="page-back" (click)="goBack()">
+          <ion-icon name="chevron-back"></ion-icon>Today
+        </button>
+        <h1 class="page-title">Journal</h1>
+      </div>
+      <div class="page-actions">
+        <button type="button" class="icon-btn" [class.accent]="searchOpen" (click)="toggleSearch()" [attr.aria-label]="searchOpen ? 'Close search' : 'Search notes'">
+          <ion-icon [name]="searchOpen ? 'close' : 'search-outline'"></ion-icon>
+        </button>
+      </div>
+    </header>
+
+    <label class="search-box" *ngIf="searchOpen">
+      <ion-icon name="search-outline"></ion-icon>
+      <input type="search" [(ngModel)]="query" placeholder="Search your notes" aria-label="Search your notes" />
+    </label>
+
+    <div class="chips scroll filters" *ngIf="days.length">
+      <button type="button" class="chip" *ngFor="let f of filters" [class.on]="f.id === filterId" (click)="setFilter(f.id)">{{ f.label }}</button>
+    </div>
+
+    <!-- First load -->
+    <ng-container *ngIf="!loaded">
+      <div class="skeleton sk-h"></div>
+      <div class="skeleton sk-card"></div>
+      <div class="skeleton sk-h"></div>
+      <div class="skeleton sk-card"></div>
+    </ng-container>
+
+    <!-- Notes, newest day first -->
+    <section *ngFor="let d of shown; trackBy: trackDay">
+      <h3 class="caption">
+        {{ dayLabel(d.date) }}
+        <span class="kc" *ngIf="d.food">{{ d.food.calories | number }} kcal</span>
+      </h3>
+      <article
+        class="card note"
+        *ngFor="let e of d.entries; trackBy: trackEntry"
+        role="button"
+        tabindex="0"
+        [style.--mc]="mood(e)?.rgb"
+        (click)="write(e, d)"
+        (keydown.enter)="write(e, d)">
+        <div class="nh">
+          <span class="em" [class.none]="!mood(e)">
+            <ng-container *ngIf="mood(e) as m; else noMood">{{ m.emoji }}</ng-container>
+            <ng-template #noMood><ion-icon name="document-text-outline"></ion-icon></ng-template>
+          </span>
+          <span class="nt">
+            <b>{{ mood(e)?.label || 'Note' }}</b>
+            <small>{{ time(e) }}</small>
+          </span>
+        </div>
+        <p *ngIf="e.text">{{ e.text }}</p>
+        <div class="chips tags" *ngIf="e.tags.length">
+          <span class="chip sm" *ngFor="let t of tagsOf(e)"><ion-icon [name]="t.icon"></ion-icon>{{ t.label }}</span>
+        </div>
+        <button type="button" class="food" *ngIf="d.food" (click)="openDay($event, d.date)" [attr.aria-label]="'Open ' + dayLabel(d.date) + ' on Today'">
+          <ion-icon name="flame"></ion-icon>{{ d.food.calories | number }} kcal<span class="dot">·</span>{{ d.food.protein }} g protein
+          <ion-icon name="chevron-forward" class="go"></ion-icon>
+        </button>
+      </article>
+    </section>
+
+    <!-- Nothing matches the filter or search -->
+    <div class="card empty" *ngIf="loaded && days.length && !shown.length">
+      <span class="empty-icon"><ion-icon name="search-outline"></ion-icon></span>
+      <h3>No notes match</h3>
+      <p>Try another word or filter.</p>
+      <button type="button" class="btn soft" (click)="clearFilters()">Show all notes</button>
+    </div>
+
+    <!-- No notes yet -->
+    <div class="card empty" *ngIf="loaded && !days.length">
+      <span class="empty-icon"><ion-icon name="book-outline"></ion-icon></span>
+      <h3>{{ failed ? "Couldn't load your journal" : 'Your journal is empty' }}</h3>
+      <p>{{ failed ? 'Check your connection and try again.' : 'Write a few words about your day: how you felt, slept, and what made you eat more or less.' }}</p>
+      <button type="button" class="btn" (click)="failed ? reload() : write()">
+        <ion-icon [name]="failed ? 'refresh' : 'create-outline'"></ion-icon>{{ failed ? 'Try again' : "Write today's note" }}
+      </button>
+    </div>
+
+    <button type="button" class="btn soft more" *ngIf="more && !filtering" [disabled]="loadingMore" (click)="loadMore()">
+      {{ loadingMore ? 'Loading…' : 'Show older notes' }}
+    </button>
+    <p class="end muted" *ngIf="more && filtering">Filters search the notes loaded so far. <button type="button" class="link" (click)="loadMore()">Load older notes</button></p>
+
+    <div class="fab-space"></div>
+  </div>
+
+  <button type="button" slot="fixed" class="fab-note" (click)="write()">
+    <ion-icon name="create-outline"></ion-icon>New note
+  </button>
+</ion-content>

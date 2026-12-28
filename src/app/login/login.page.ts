@@ -7,6 +7,8 @@ import { MealService } from '../services/meal.service';
 import { ToastService } from '../services/toast.service';
 import { environment } from '../../environments/environment';
 import { AuthService } from '../services/auth.service';
+import { SettingsService } from '../services/settings.service';
+import { PushService } from '../services/push.service';
 
 @Component({
   selector: 'app-login',
@@ -30,6 +32,8 @@ export class LoginPage {
     private toastService: ToastService,
     private http: HttpClient,
     private authService: AuthService,
+    private settingsService: SettingsService,
+    private pushService: PushService,
   ) {}
 
   async sendOtp(): Promise<void> {
@@ -71,6 +75,8 @@ export class LoginPage {
       await this.authService.saveSession(this.email.trim().toLowerCase(), response.token);
       this.storageService.setUserEmail(this.email.trim().toLowerCase());
       await this.mealService.reloadAfterLogin();
+      await this.settingsService.reload().catch(() => undefined); // this account's settings, not the last one's
+      void this.pushService.refresh(); // reminders on for this account: this phone gets them
       this.toastService.success("You're signed in");
       await this.modalCtrl.dismiss({ success: true });
     } catch (err: any) {

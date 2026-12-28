@@ -9,6 +9,7 @@ import { ToastService } from '../services/toast.service';
 import { MealService } from '../services/meal.service';
 import { LoginPage } from '../login/login.page';
 import { AuthService } from '../services/auth.service';
+import { PushService, PushState } from '../services/push.service';
 import {
   UserProfile,
   AppSettings,
@@ -22,13 +23,17 @@ import {
   THEME_OPTIONS,
   DEFAULT_PROFILE,
   DEFAULT_SETTINGS,
+  DEFAULT_MEAL_REMINDERS,
+  WATER_REMINDER_OPTIONS,
+  remindersOn,
+  waterReminderEvery,
   estimateBMR,
   estimateTDEE,
   profileWeightKg,
   profileHeightCm,
 } from '../models/nutrition.model';
 
-type SheetKind = 'profile' | 'age' | 'gender' | 'weight' | 'height' | 'activity' | 'water' | 'meals' | 'nutrients' | 'theme' | 'mode';
+type SheetKind = 'profile' | 'age' | 'gender' | 'weight' | 'height' | 'activity' | 'water' | 'meals' | 'nutrients' | 'theme' | 'mode' | 'reminders';
 type NutrientKey = 'showFiber' | 'showSugar' | 'showSodium';
 
 interface Option<T> { value: T; label: string; hint?: string; }
@@ -92,6 +97,13 @@ export class SettingsPage implements OnInit, OnDestroy {
   private settingsSavedAt = 0;
   private repeatTimer?: ReturnType<typeof setTimeout>;
 
+  /** Meal reminders: whether this device can get them, and work in progress. */
+  pushState: PushState = 'unsupported';
+  pushBusy = false;
+  testing = false;
+  private readonly reminderMeals = ['Breakfast', 'Lunch', 'Snack', 'Dinner'];
+  readonly waterOptions = WATER_REMINDER_OPTIONS;
+
   constructor(
     private settingsService: SettingsService,
     private storageService: StorageService,
@@ -100,6 +112,7 @@ export class SettingsPage implements OnInit, OnDestroy {
     private modalCtrl: ModalController,
     private authService: AuthService,
     private mealService: MealService,
+    private pushService: PushService,
   ) {}
 
   ngOnInit(): void {
@@ -114,6 +127,12 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.profileSave$.pipe(debounceTime(600)).subscribe(() => this.persistProfile()),
       this.settingsSave$.pipe(debounceTime(400)).subscribe(() => this.persistSettings()),
     );
+    this.refreshPushState();
+  }
+
+  /** Permission can change in the phone's settings while the app is in the background. */
+  ionViewWillEnter(): void {
+    this.refreshPushState();
   }
 
   ngOnDestroy(): void {
@@ -198,6 +217,103 @@ export class SettingsPage implements OnInit, OnDestroy {
     const kg = profileWeightKg(this.profile), cm = profileHeightCm(this.profile);
     if (!kg || !cm) return null;
     return (kg / ((cm / 100) ** 2)).toFixed(1);
+  }
+
+  // ── Meal reminders ──
+
+  get remindersLabel(): string {
+    if (this.pushState === 'blocked') return 'Blocked';
+    if (!this.remindersOn) return 'Off';
+    const n = this.trackedReminderMeals.filter((m) => this.reminderTime(m)).length;
+    const parts = [n ? `${n} ${n === 1 ? 'meal' : 'meals'}` : '', this.waterEvery ? 'water' : ''].filter(Boolean);
+    return parts.length ? parts.join(' + ') : 'On';
+  }
+
+  get remindersOn(): boolean {
+    return remindersOn(this.settings);
+  }
+
+  get waterEvery(): number | null {
+    return waterReminderEvery(this.settings);
+  }
+
+  setWaterEvery(value: number | null): void {
+    if (value !== this.waterEvery) this.setSetting({ waterReminderEvery: value });
+  }
+
+  /** Reminders are offered for the standard meals the user tracks. */
+  get trackedReminderMeals(): string[] {
+    return this.reminderMeals.filter((m) => this.settings.defaultMeals.includes(m));
+  }
+
+  mealIcon(meal: string): string {
+    return MEAL_ICONS[meal] || 'restaurant-outline';
+  }
+
+  reminderTime(meal: string): string | null {
+    const r = this.settings.mealReminders;
+    return r && meal in r ? r[meal] : DEFAULT_MEAL_REMINDERS[meal] ?? null;
+  }
+
+  /** "10:30" → "10:30 AM" in the phone's own format. */
+  timeLabel(hhmm: string | null): string {
+    if (!hhmm) return '';
+    const [h, m] = hhmm.split(':').map(Number);
+    return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+
+  toggleMealReminder(meal: string): void {
+    this.setReminder(meal, this.reminderTime(meal) ? null : DEFAULT_MEAL_REMINDERS[meal] || '17:30');
+  }
+
+  setReminderTime(meal: string, value: string): void {
+    if (/^\d{2}:\d{2}$/.test(value)) this.setReminder(meal, value);
+  }
+
+  private setReminder(meal: string, time: string | null): void {
+    this.setSetting({ mealReminders: { ...DEFAULT_MEAL_REMINDERS, ...(this.settings.mealReminders || {}), [meal]: time } });
+  }
+
+  async toggleReminders(): Promise<void> {
+    if (this.pushBusy) return;
+    this.pushBusy = true;
+    try {
+      const on = !this.remindersOn;
+      if (this.pushState === 'unsupported') {
+        // Web: only the account setting changes; the phone app picks it up.
+        this.setSetting({ remindersEnabled: on });
+        this.toastService.info(on ? 'Reminders on' : 'Reminders off', { detail: on ? 'On your Android phone' : undefined, icon: on ? 'notifications-outline' : 'notifications-off-outline' });
+        return;
+      }
+      if (!on) {
+        await this.pushService.disable();
+        this.toastService.info('Reminders off', { icon: 'notifications-off-outline' });
+      } else if ((await this.pushService.enable()) === 'on') {
+        this.toastService.success('Reminders on', { detail: 'Only when a meal is empty or you\'re behind on water', icon: 'notifications-outline' });
+      }
+      // The service saved the switch; keep this page's copy in step without another save.
+      this.settings = { ...this.settings, remindersEnabled: remindersOn(this.settingsService.settings$.value) };
+      await this.refreshPushState();
+    } finally {
+      this.pushBusy = false;
+    }
+  }
+
+  async sendTest(): Promise<void> {
+    if (this.testing) return;
+    this.testing = true;
+    try {
+      const r = await this.pushService.sendTest();
+      if (r === 'sent') this.toastService.success('Test sent', { detail: 'It should arrive in a few seconds', icon: 'paper-plane-outline' });
+      else if (r === 'no-devices') this.toastService.warning("This phone isn't registered yet", { detail: 'Turn reminders off and on again' });
+      else this.toastService.error("Couldn't send a test", { detail: 'Try again in a minute' });
+    } finally {
+      this.testing = false;
+    }
+  }
+
+  private async refreshPushState(): Promise<void> {
+    this.pushState = await this.pushService.state().catch((): PushState => 'unsupported');
   }
 
   // ── Sheets ──
@@ -374,6 +490,7 @@ export class SettingsPage implements OnInit, OnDestroy {
       confirmText: 'Log out',
     });
     if (!ok) return;
+    await this.pushService.signOut(); // this phone stops getting the account's reminders
     await this.authService.clearSession();
     const modal = await this.modalCtrl.create({
       component: LoginPage,
@@ -438,6 +555,8 @@ export class SettingsPage implements OnInit, OnDestroy {
     if (!ok) return;
     try {
       await this.dialog.withLoading('Deleting your data', () => this.settingsService.clearAllData(), 'Takes a few seconds', 'trash-outline');
+      await this.pushService.refresh().catch(() => undefined); // settings are back to defaults (reminders on): register this phone again
+      await this.refreshPushState();
       this.toastService.success('All data deleted', { icon: 'trash-outline' });
     } catch {
       this.toastService.error("Couldn't delete your data", { action: { label: 'Retry', handler: () => this.clearAllData() } });

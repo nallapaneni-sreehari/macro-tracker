@@ -35,17 +35,21 @@ export class ToastBarComponent implements OnInit, OnDestroy {
    * Where the toast sits, checked on every render so it follows what's on screen:
    * - a bottom sheet is open (calendar, settings, add meal): top of the screen, so it never covers the sheet;
    * - a full-screen modal (Scan, Milo, sign-in): near the bottom edge, there's no tab bar;
-   * - Today's floating + is visible: just above it;
+   * - Today's log bar is open (speaking or typing a meal): top of the screen;
+   * - Today's log bar is visible: just above it;
    * - otherwise: just above the tab bar.
    */
   placement(): string {
     if (!this.shown.length) return '';
     if (document.querySelector('ion-modal.show-modal.modal-sheet')) return 'at-top';
+    // The note editor keeps its tool bar at the bottom (and the keyboard under it).
+    if (document.querySelector('ion-modal.show-modal app-journal-editor')) return 'at-top';
     if (document.querySelector('ion-modal.show-modal')) return 'in-modal';
-    const fab = Array.from(document.querySelectorAll('app-quick-fab .fab')).some(
+    const visible = (sel: string) => Array.from(document.querySelectorAll(sel)).some(
       (f) => !f.closest('.ion-page-hidden') && f.getClientRects().length > 0,
     );
-    return fab ? 'above-fab' : '';
+    if (visible('app-log-bar .card')) return 'at-top';
+    return visible('app-log-bar .dock') ? 'above-fab' : '';
   }
 
   /** Ionic marks a modal as shown only after its animation, so re-check the placement then. */

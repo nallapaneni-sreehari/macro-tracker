@@ -1,0 +1,124 @@
+// Journal: notes grouped by day. Colours come only from theme variables.
+
+:where(button) {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
+}
+
+.search-box { margin-bottom: 10px; }
+
+.filters { margin: 0 -16px 4px; padding: 0 16px 2px; }
+
+.caption .kc {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  padding: 13px 14px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease;
+
+  &:active { transform: scale(0.99); }
+  &:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
+
+  .nh { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+
+  .em {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    background: rgba(var(--mc), 0.16);
+
+    &.none { background: var(--app-track); color: var(--ion-color-medium); font-size: 18px; }
+  }
+
+  .nt b { display: block; font-size: 15px; font-weight: 700; color: var(--ion-text-color); }
+  .nt small { display: block; font-size: 12px; font-weight: 600; color: var(--ion-color-medium); }
+
+  p {
+    margin: 0 0 10px;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ion-text-color);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 6;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .tags { margin-bottom: 2px; }
+  .tags .chip { padding: 3px 9px; font-size: 12px; border-width: 1px; cursor: inherit; ion-icon { font-size: 13px; color: var(--ion-color-medium); } }
+
+  .food {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 10px;
+    padding: 9px 0 0;
+    border: 0;
+    border-top: 1px dashed var(--app-border);
+    background: none;
+    color: var(--ion-color-medium);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+
+    ion-icon { font-size: 15px; color: var(--ion-color-primary); }
+    .dot { opacity: 0.6; }
+    .go { margin-left: auto; color: var(--ion-color-medium); }
+  }
+}
+
+.skeleton.sk-h { width: 34%; height: 14px; margin: 26px 4px 10px; border-radius: 6px; }
+.skeleton.sk-card { height: 128px; border-radius: 18px; }
+
+.empty { margin-top: 18px; }
+.more { margin-top: 18px; }
+
+.end {
+  margin: 16px 4px 0;
+  font-size: 12.5px;
+  text-align: center;
+
+  .link { padding: 0; border: 0; background: none; color: var(--ion-color-primary); font-weight: 700; }
+}
+
+.fab-space { height: 84px; }
+
+.fab-note {
+  right: 16px;
+  bottom: calc(16px + var(--ion-safe-area-bottom, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 52px;
+  padding: 0 18px 0 15px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--theme-gradient);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 12px 24px -10px rgba(var(--ion-color-primary-rgb), 0.9);
+  transition: transform 0.1s ease;
+
+  ion-icon { font-size: 21px; }
+  &:active { transform: scale(0.96); }
+}
