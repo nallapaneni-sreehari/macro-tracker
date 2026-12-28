@@ -31,6 +31,8 @@ import in.iamsreehari.macrotracker.R;
 public class MiloDayWidget extends AppWidgetProvider {
     static final String ACTION_ADD_WATER = "in.iamsreehari.macrotracker.widget.ADD_WATER";
     static final String ACTION_REFRESH = "in.iamsreehari.macrotracker.widget.REFRESH";
+    /** Android's callback after a widget was added from the app (requestPin). */
+    static final String ACTION_PINNED = "in.iamsreehari.macrotracker.widget.PINNED";
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -53,6 +55,7 @@ public class MiloDayWidget extends AppWidgetProvider {
         String a = intent.getAction();
         if (ACTION_ADD_WATER.equals(a)) WaterSync.add(c, goAsync());
         else if (ACTION_REFRESH.equals(a)) Widgets.refreshAll(c);
+        else if (ACTION_PINNED.equals(a)) MiloWidgetPlugin.onPinned();
     }
 
     /** Every size at once on Android 12+ (the launcher picks); older launchers get the one that fits. */
@@ -72,6 +75,11 @@ public class MiloDayWidget extends AppWidgetProvider {
         if (h > 0 && h < 100) return slim(c, d);
         if (w > 0 && w < 220) return small(c, d, ring);
         return wide(c, d, ring, h <= 0 || h >= 125);
+    }
+
+    /** The wide size with today's numbers, for the "Add to home screen" dialog. */
+    static RemoteViews preview(Context c, WidgetDay d) {
+        return wide(c, d, Widgets.ring(c, d), true);
     }
 
     // ── Sizes ──

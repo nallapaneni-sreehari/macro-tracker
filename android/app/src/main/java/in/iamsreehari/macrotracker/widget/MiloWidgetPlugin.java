@@ -1,6 +1,10 @@
 package in.iamsreehari.macrotracker.widget;
 
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Intent;
+import android.os.Build;
+import android.os.Bundle;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -18,9 +22,18 @@ import org.json.JSONObject;
 @CapacitorPlugin(name = "MiloWidget")
 public class MiloWidgetPlugin extends Plugin {
 
+    private static java.lang.ref.WeakReference<MiloWidgetPlugin> current = new java.lang.ref.WeakReference<>(null);
+
     @Override
     public void load() {
+        current = new java.lang.ref.WeakReference<>(this);
         if (getActivity() != null) deliver(getActivity().getIntent());
+    }
+
+    /** A widget was just added from the app's invitation: tell the app ("pinned"), if it's running. */
+    static void onPinned() {
+        MiloWidgetPlugin p = current.get();
+        if (p != null) p.notifyListeners("pinned", new JSObject());
     }
 
     @Override
@@ -58,6 +71,44 @@ public class MiloWidgetPlugin extends Plugin {
         WidgetStore.clear(getContext());
         Widgets.refreshAll(getContext());
         call.resolve();
+    }
+
+    /** How many of each widget are on the home screen, and whether Android can add one from the app. */
+    @PluginMethod
+    public void status(PluginCall call) {
+        AppWidgetManager m = AppWidgetManager.getInstance(getContext());
+        JSObject r = new JSObject();
+        r.put("pinSupported", Build.VERSION.SDK_INT >= 26 && m.isRequestPinAppWidgetSupported());
+        r.put("miloDay", m.getAppWidgetIds(new ComponentName(getContext(), MiloDayWidget.class)).length);
+        r.put("logBar", m.getAppWidgetIds(new ComponentName(getContext(), LogBarWidget.class)).length);
+        call.resolve(r);
+    }
+
+    /**
+     * Android's own "Add to home screen" dialog for a widget ("milo" or "logbar"), previewing
+     * it with today's real numbers. Resolves { requested: false } where the launcher can't.
+     */
+    @PluginMethod
+    public void requestPin(PluginCall call) {
+        JSObject r = new JSObject();
+        AppWidgetManager m = AppWidgetManager.getInstance(getContext());
+        if (Build.VERSION.SDK_INT < 26 || !m.isRequestPinAppWidgetSupported()) {
+            r.put("requested", false);
+            call.resolve(r);
+            return;
+        }
+        boolean logBar = "logbar".equals(call.getString("kind", "milo"));
+        WidgetDay day = WidgetDay.load(getContext());
+        Bundle extras = new Bundle();
+        extras.putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW,
+            logBar ? LogBarWidget.views(getContext(), day) : MiloDayWidget.preview(getContext(), day));
+        ComponentName provider = new ComponentName(getContext(), logBar ? LogBarWidget.class : MiloDayWidget.class);
+        // Android calls this back once the widget is on the home screen (see onPinned).
+        android.app.PendingIntent done = android.app.PendingIntent.getBroadcast(getContext(), 12,
+            new Intent(getContext(), MiloDayWidget.class).setAction(MiloDayWidget.ACTION_PINNED),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+        r.put("requested", m.requestPinAppWidget(provider, extras, done));
+        call.resolve(r);
     }
 
     @PluginMethod

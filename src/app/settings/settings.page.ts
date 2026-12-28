@@ -10,6 +10,8 @@ import { MealService } from '../services/meal.service';
 import { LoginPage } from '../login/login.page';
 import { AuthService } from '../services/auth.service';
 import { PushService, PushState } from '../services/push.service';
+import { WidgetPromptService } from '../services/widget-prompt.service';
+import { WidgetsSheetComponent } from '../components/widget-prompt/widgets-sheet.component';
 import {
   UserProfile,
   AppSettings,
@@ -113,7 +115,13 @@ export class SettingsPage implements OnInit, OnDestroy {
     private authService: AuthService,
     private mealService: MealService,
     private pushService: PushService,
+    readonly widgetPrompt: WidgetPromptService,
   ) {}
+
+  /** Both home screen widgets, with an Add button each. */
+  openWidgets(): void {
+    void WidgetsSheetComponent.open(this.modalCtrl);
+  }
 
   ngOnInit(): void {
     this.email = this.storageService.getUserEmail() || '';

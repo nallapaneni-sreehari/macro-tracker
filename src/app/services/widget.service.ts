@@ -11,6 +11,7 @@ import { AuthService } from './auth.service';
 import { MealService } from './meal.service';
 import { SettingsService } from './settings.service';
 import { MiloWidget, WidgetAction, widgetsSupported } from './milo-widget.plugin';
+import { WidgetPromptService } from './widget-prompt.service';
 
 const GLASS_L = 0.25;
 
@@ -29,6 +30,7 @@ export class WidgetService {
     private meals: MealService,
     private settings: SettingsService,
     private modals: ModalController,
+    private prompt: WidgetPromptService,
   ) {}
 
   async start(): Promise<void> {
@@ -46,6 +48,8 @@ export class WidgetService {
     // today again (+ Glass may have changed it on the server meanwhile).
     await App.addListener('resume', () => this.zone.run(() => void this.onResume()));
     await this.applyPendingWater();
+    // The invitation to add a widget (Milo's offer on Today, the header chip).
+    await this.prompt.start();
   }
 
   /** Send today's numbers to the widgets. */
@@ -76,6 +80,8 @@ export class WidgetService {
     const today = getTodayKey();
     if (this.auth.isAuthenticated()) await this.meals.refreshDay(today).catch(() => undefined);
     await this.sync();
+    // A widget added from the launcher while away: thank, and stop inviting.
+    await this.prompt.refresh();
   }
 
   /** Glasses added from the widget while offline: add them to that day's log now. */

@@ -1,0 +1,30 @@
+<!-- Milo's day (wide) -->
+<div class="wpv" *ngIf="kind === 'milo'; else bar" role="img" [attr.aria-label]="'Milo\'s day widget: ' + big + ' ' + unit">
+  <div class="ring" [ngClass]="ringTone" [style.--p]="pct + '%'">
+    <img [src]="face" alt="" />
+  </div>
+  <div class="wt">
+    <span class="lbl" [ngClass]="labelTone">{{ label }}</span>
+    <div class="big">{{ big }}<small>{{ unit }}</small></div>
+    <div class="ws" *ngIf="proteinHead"><b>{{ proteinHead }}</b>{{ proteinTail }}</div>
+    <div class="bars">
+      <span><i class="c"></i>C {{ carbs }} g</span>
+      <span><i class="f"></i>F {{ fat }} g</span>
+    </div>
+    <div class="btns">
+      <i class="solid"><ion-icon name="mic"></ion-icon></i>
+      <i><ion-icon name="camera"></ion-icon></i>
+      <span><ion-icon name="water"></ion-icon>+ {{ glasses }}/{{ goalGlasses }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- The log bar -->
+<ng-template #bar>
+  <div class="wpill" role="img" aria-label="Log bar widget">
+    <img [src]="face" alt="" />
+    <span class="hint">What did you eat?</span>
+    <i><ion-icon name="camera"></ion-icon></i>
+    <i class="solid"><ion-icon name="mic"></ion-icon></i>
+  </div>
+</ng-template>

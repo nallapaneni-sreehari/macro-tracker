@@ -107,6 +107,19 @@
       </button>
     </div>
 
+    <!-- Home screen widgets (Android) -->
+    <ng-container *ngIf="widgetPrompt.supported">
+      <h3 class="caption">Home screen</h3>
+      <div class="group">
+        <button type="button" class="row" (click)="openWidgets()">
+          <span class="ri tone-protein"><ion-icon name="apps-outline"></ion-icon></span>
+          <span class="rl">Home screen widgets<small>Milo's day and the log bar</small></span>
+          <span class="rv">{{ widgetPrompt.added ? 'Added' : 'Not added' }}</span>
+          <ion-icon class="chev" name="chevron-forward"></ion-icon>
+        </button>
+      </div>
+    </ng-container>
+
     <!-- Appearance -->
     <h3 class="caption">Appearance</h3>
     <div class="group">

@@ -10,6 +10,7 @@ import { LogBarModule } from '../components/log-bar/log-bar.module';
 import { JournalEditorModule } from '../components/journal-editor/journal-editor.module';
 import { ScanFoodPageModule } from '../scan-food/scan-food.module';
 import { MiloIdeasModule } from '../components/milo-ideas/milo-ideas.module';
+import { WidgetPromptModule } from '../components/widget-prompt/widget-prompt.module';
 
 import { TodayPageRoutingModule } from './today-routing.module';
 
@@ -26,6 +27,7 @@ import { TodayPageRoutingModule } from './today-routing.module';
     JournalEditorModule,
     ScanFoodPageModule,
     MiloIdeasModule,
+    WidgetPromptModule,
   ],
   declarations: [TodayPage]
 })

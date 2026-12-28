@@ -6,6 +6,7 @@ import { IonicModule } from '@ionic/angular';
 import { SettingsPageRoutingModule } from './settings-routing.module';
 import { SettingsPage } from './settings.page';
 import { LoginPageModule } from '../login/login.module';
+import { WidgetPromptModule } from '../components/widget-prompt/widget-prompt.module';
 
 @NgModule({
   imports: [
@@ -14,6 +15,7 @@ import { LoginPageModule } from '../login/login.module';
     IonicModule,
     SettingsPageRoutingModule,
     LoginPageModule,
+    WidgetPromptModule,
   ],
   declarations: [SettingsPage],
 })

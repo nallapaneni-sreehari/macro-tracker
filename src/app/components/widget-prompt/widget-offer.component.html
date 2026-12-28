@@ -1,0 +1,19 @@
+<section class="card w-offer" *ngIf="prompt.offer$ | async" aria-label="Add Milo to your home screen">
+  <div class="wo-h">
+    <img class="wo-milo" src="assets/milo/milo-happy.svg" alt="" />
+    <div class="wo-t">
+      <b>Keep me on your home screen?</b>
+      <span>See your day without opening the app</span>
+    </div>
+    <button type="button" class="icon-btn sm wo-x" (click)="notNow()" aria-label="Not now">
+      <ion-icon name="close"></ion-icon>
+    </button>
+  </div>
+
+  <app-widget-preview kind="milo"></app-widget-preview>
+
+  <div class="btn-row">
+    <button type="button" class="btn soft" (click)="notNow()">Not now</button>
+    <button type="button" class="btn wo-add" [disabled]="busy" (click)="add()">Add to home screen</button>
+  </div>
+</section>

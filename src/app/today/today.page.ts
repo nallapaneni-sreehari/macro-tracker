@@ -15,6 +15,7 @@ import { SettingsService } from '../services/settings.service';
 import { LogBarComponent } from '../components/log-bar/log-bar.component';
 import { JournalEditorComponent } from '../components/journal-editor/journal-editor.component';
 import { JournalService } from '../services/journal.service';
+import { WidgetPromptService } from '../services/widget-prompt.service';
 import { JOURNAL_TAGS, JournalEntry, JournalTag, MOODS, Mood, moodOf } from '../models/journal.model';
 import {
   DailyLog,
@@ -76,8 +77,14 @@ export class TodayPage implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private toastService: ToastService,
     private settingsService: SettingsService,
-    private journal: JournalService
+    private journal: JournalService,
+    private widgetPrompt: WidgetPromptService
   ) {}
+
+  /** Milo's offer to go on the home screen is showing (it takes the meal-ideas slot). */
+  get widgetOffer$() {
+    return this.widgetPrompt.offer$;
+  }
 
   ngOnInit(): void {
     this.subs.push(
@@ -368,6 +375,7 @@ export class TodayPage implements OnInit, OnDestroy {
 
     const { data, role } = await modal.onWillDismiss<AddMealChoice>();
     if (role === 'milo') {
+      this.widgetPrompt.hideOffer(); // Milo's ideas need the slot back
       await this.miloIdeas?.reveal();
       return;
     }

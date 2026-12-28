@@ -1,0 +1,45 @@
+// Milo's offer card (in the meal-ideas slot on Today) and the header chip.
+// Theme tokens, like Milo's ideas card; Milo and the widget stay Sprout green.
+
+:host { display: block; }
+
+.w-offer {
+  margin-top: 12px;
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: wo-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes wo-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .w-offer { animation: none; }
+}
+
+.wo-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.wo-milo { width: 46px; height: 46px; flex: none; margin: -4px 0 -4px -4px; }
+
+.wo-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+
+  b { font-size: 15.5px; font-weight: 700; color: var(--ion-text-color); }
+  span { font-size: 12.5px; font-weight: 600; color: var(--ion-color-medium); }
+}
+
+.wo-x { align-self: flex-start; margin: -2px -4px 0 0; background: none; color: var(--ion-color-medium); }
+
+.btn-row .wo-add { flex: 1.6; }
