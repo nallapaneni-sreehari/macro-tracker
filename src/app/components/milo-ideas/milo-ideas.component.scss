@@ -1,0 +1,189 @@
+// Milo's card on Today and the sheet for one idea. Theme tokens only, so it
+// follows every theme; Milo himself stays green, like the brand.
+
+:host { display: block; }
+
+.milo-ideas {
+  margin-top: 12px;
+  padding: 12px 14px 8px;
+}
+
+.mi-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.mi-milo { width: 46px; height: 46px; flex: none; margin: -4px 0 -2px -4px; }
+
+.mi-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+
+  b { font-size: 15.5px; font-weight: 700; color: var(--ion-text-color); }
+  span { font-size: 12.5px; font-weight: 600; color: var(--ion-color-medium); }
+}
+
+.mi-x { align-self: flex-start; margin: -2px -4px 0 0; background: none; color: var(--ion-color-medium); }
+
+.mi-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--app-border);
+
+  &:first-of-type { border-top: 0; }
+}
+
+.mi-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: var(--ion-text-color);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  b { font-size: 14.5px; font-weight: 700; }
+  span { font-size: 12.5px; color: var(--ion-color-medium); }
+  em { font-style: normal; font-weight: 700; color: var(--macro-protein); }
+}
+
+.mi-add {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--ui-primary-soft);
+  color: var(--ion-color-primary);
+  font-size: 21px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active { transform: scale(0.94); }
+  &:disabled { opacity: 0.5; }
+}
+
+.mi-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 0 4px;
+  border-top: 1px solid var(--app-border);
+}
+
+// ── Sheet ──
+
+.mi-sheet { padding-top: 14px; }
+
+.ms-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  img { width: 56px; height: 56px; flex: none; }
+  h2 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.2; }
+}
+
+.ms-to { font-size: 13px; color: var(--ion-color-medium); font-weight: 600; }
+
+.ms-say {
+  margin: 14px 0 0;
+  padding: 10px 13px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--ui-primary-soft);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ion-text-color);
+}
+
+.ms-foods {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  li { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; font-weight: 600; }
+  small { font-size: 12.5px; font-weight: 500; color: var(--ion-color-medium); white-space: nowrap; }
+}
+
+.ms-lbl {
+  margin: 16px 0 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ion-color-medium);
+}
+
+.ms-chips { display: flex; gap: 8px; }
+
+.ms-chip {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 9px 4px;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  background: var(--app-surface);
+  color: var(--ion-text-color);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  small { font-size: 11.5px; font-weight: 600; color: var(--ion-color-medium); }
+
+  &.on {
+    border-color: var(--ion-color-primary);
+    background: var(--ui-primary-soft);
+    color: var(--ion-color-primary);
+    small { color: var(--ion-color-primary); }
+  }
+}
+
+.ms-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ion-color-medium);
+
+  b { font-size: 17px; font-weight: 800; color: var(--ion-text-color); }
+  span { display: inline-flex; align-items: center; gap: 5px; }
+  i { width: 8px; height: 8px; border-radius: 50%; }
+  .p i { background: var(--macro-protein); }
+  .c i { background: var(--macro-carbs); }
+  .f i { background: var(--macro-fat); }
+}
+
+.ms-fit {
+  height: 7px;
+  margin-top: 10px;
+  border-radius: 7px;
+  background: var(--app-track);
+  overflow: hidden;
+
+  i { display: block; height: 100%; border-radius: 7px; background: var(--macro-protein); transition: width 0.25s ease; }
+}
+
+.ms-after { margin: 7px 0 18px; font-size: 12.5px; font-weight: 600; color: var(--ion-color-medium); }

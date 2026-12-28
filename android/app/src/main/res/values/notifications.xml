@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tint of the small notification icon and app name in the shade (Aurora primary). -->
-    <color name="notification_accent">#7C3AED</color>
+    <!-- Tint of the small notification icon and app name in the shade (Sprout green). -->
+    <color name="notification_accent">#059669</color>
     <!-- Channel used when a push arrives without one; the app creates it on first launch. -->
     <string name="default_notification_channel_id">reminders</string>
 </resources>

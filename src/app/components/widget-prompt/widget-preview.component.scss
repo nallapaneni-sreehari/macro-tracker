@@ -1,0 +1,210 @@
+// A home screen widget as it looks on the phone: Sprout green whatever the app's theme,
+// light or dark like the phone (res/values*/widget_colors.xml).
+
+:host {
+  display: block;
+  --w-surface: #ffffff;
+  --w-text: #0b2a20;
+  --w-muted: #4b6b5f;
+  --w-label: #059669;
+  --w-protein: #0891b2;
+  --w-hungry: #b45309;
+  --w-thirsty: #0369a1;
+  --w-proud: #4d7c0f;
+  --w-soft: #d1fae5;
+  --w-soft-text: #065f46;
+  --w-solid: #059669;
+  --w-solid-icon: #ffffff;
+  --w-track: rgba(5, 150, 105, 0.13);
+  --w-border: #ddefe6;
+  --w-carbs: #f59e0b;
+  --w-fat: #ec4899;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host {
+    --w-surface: #0f211b;
+    --w-text: #e6f6ee;
+    --w-muted: #9cc3b3;
+    --w-label: #6ee7b7;
+    --w-protein: #67e8f9;
+    --w-hungry: #fcd34d;
+    --w-thirsty: #7dd3fc;
+    --w-proud: #a3e635;
+    --w-soft: #173a30;
+    --w-soft-text: #a7f3d0;
+    --w-solid: #10b981;
+    --w-solid-icon: #04201a;
+    --w-track: rgba(255, 255, 255, 0.12);
+    --w-border: #1d3a31;
+  }
+}
+
+.wpv,
+.wpill {
+  background: var(--w-surface);
+  color: var(--w-text);
+  border: 1px solid var(--w-border);
+  box-shadow: 0 2px 10px rgba(6, 95, 70, 0.14);
+}
+
+.wpv {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 22px;
+  text-align: left;
+}
+
+.ring {
+  --p: 0%;
+  --c: #059669;
+  position: relative;
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--c) 0 var(--p), var(--w-track) 0);
+
+  &.hungry { --c: #f59e0b; }
+  &.thirsty { --c: #38bdf8; }
+  &.proud { --c: #a3e635; }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    background: var(--w-surface);
+  }
+
+  img { position: relative; width: 52px; height: 52px; }
+}
+
+.wt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lbl {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--w-label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &.hungry { color: var(--w-hungry); }
+  &.thirsty { color: var(--w-thirsty); }
+  &.proud { color: var(--w-proud); }
+}
+
+.big {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+
+  small { margin-left: 4px; font-size: 11.5px; font-weight: 700; color: var(--w-muted); }
+}
+
+.ws {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--w-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  b { color: var(--w-protein); font-weight: 700; }
+}
+
+.bars {
+  display: flex;
+  gap: 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--w-muted);
+
+  span { display: inline-flex; align-items: center; gap: 4px; }
+  i { width: 14px; height: 4px; border-radius: 2px; display: block; }
+  .c { background: var(--w-carbs); }
+  .f { background: var(--w-fat); }
+}
+
+.btns {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+
+  i,
+  span {
+    height: 28px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: var(--w-soft);
+    color: var(--w-soft-text);
+    font-size: 15px;
+  }
+
+  i { width: 28px; }
+  i.solid { background: var(--w-solid); color: var(--w-solid-icon); }
+
+  span {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 11.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+
+    ion-icon { font-size: 13px; }
+  }
+}
+
+// ── The log bar ──
+
+.wpill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 8px;
+  border-radius: 999px;
+
+  img { width: 34px; height: 34px; flex: none; }
+
+  .hint {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--w-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  i {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--w-soft);
+    color: var(--w-soft-text);
+    font-size: 18px;
+  }
+
+  i.solid { background: var(--w-solid); color: var(--w-solid-icon); }
+}

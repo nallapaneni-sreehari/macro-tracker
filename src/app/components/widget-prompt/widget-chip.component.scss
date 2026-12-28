@@ -1,0 +1,26 @@
+// The chip by the date on Today (P5).
+
+:host { display: inline-flex; vertical-align: middle; }
+
+.w-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  padding: 3px 10px 3px 3px;
+  border: 1px solid rgba(var(--ion-color-primary-rgb), 0.28);
+  border-radius: 999px;
+  background: var(--ui-primary-soft);
+  color: var(--ion-color-primary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  vertical-align: middle;
+
+  img { width: 22px; height: 22px; }
+  &.face { padding: 3px; }
+  &:active { transform: scale(0.96); }
+}

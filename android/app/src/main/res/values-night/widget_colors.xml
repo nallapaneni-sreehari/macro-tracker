@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widgets, dark mode. -->
+<resources>
+    <color name="widget_surface">#FF0F211B</color>
+    <color name="widget_text">#FFE6F6EE</color>
+    <color name="widget_muted">#FF9CC3B3</color>
+    <color name="widget_label">#FF6EE7B7</color>
+    <color name="widget_protein">#FF67E8F9</color>
+    <color name="widget_hungry">#FFFCD34D</color>
+    <color name="widget_thirsty">#FF7DD3FC</color>
+    <color name="widget_proud">#FFA3E635</color>
+    <color name="widget_soft">#FF173A30</color>
+    <color name="widget_soft_text">#FFA7F3D0</color>
+    <color name="widget_solid">#FF10B981</color>
+    <color name="widget_solid_icon">#FF04201A</color>
+    <color name="widget_track">#1FFFFFFF</color>
+    <color name="widget_carbs">#FFFBBF24</color>
+    <color name="widget_fat">#FFF472B6</color>
+</resources>

@@ -3,7 +3,7 @@
 <!-- Collapsed: the bar above the tabs -->
 <div class="dock" *ngIf="!open">
   <button type="button" class="ib milo" (click)="milo.emit()" aria-label="Ask Milo">
-    <ion-icon name="sparkles"></ion-icon>
+    <img src="assets/milo/milo-face.svg" alt="" />
   </button>
   <button type="button" class="ph" (click)="startTyping()">What did you eat?</button>
   <button type="button" class="ib" (click)="scan.emit()" aria-label="Scan a meal with the camera">

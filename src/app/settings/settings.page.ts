@@ -10,6 +10,8 @@ import { MealService } from '../services/meal.service';
 import { LoginPage } from '../login/login.page';
 import { AuthService } from '../services/auth.service';
 import { PushService, PushState } from '../services/push.service';
+import { WidgetPromptService } from '../services/widget-prompt.service';
+import { WidgetsSheetComponent } from '../components/widget-prompt/widgets-sheet.component';
 import {
   UserProfile,
   AppSettings,
@@ -26,6 +28,9 @@ import {
   DEFAULT_MEAL_REMINDERS,
   WATER_REMINDER_OPTIONS,
   remindersOn,
+  EmailPrefs,
+  EMAIL_PREFS_KEY,
+  resolveEmailPrefs,
   waterReminderEvery,
   estimateBMR,
   estimateTDEE,
@@ -33,7 +38,7 @@ import {
   profileHeightCm,
 } from '../models/nutrition.model';
 
-type SheetKind = 'profile' | 'age' | 'gender' | 'weight' | 'height' | 'activity' | 'water' | 'meals' | 'nutrients' | 'theme' | 'mode' | 'reminders';
+type SheetKind = 'profile' | 'age' | 'gender' | 'weight' | 'height' | 'activity' | 'water' | 'meals' | 'nutrients' | 'theme' | 'mode' | 'reminders' | 'emails';
 type NutrientKey = 'showFiber' | 'showSugar' | 'showSodium';
 
 interface Option<T> { value: T; label: string; hint?: string; }
@@ -113,10 +118,17 @@ export class SettingsPage implements OnInit, OnDestroy {
     private authService: AuthService,
     private mealService: MealService,
     private pushService: PushService,
+    readonly widgetPrompt: WidgetPromptService,
   ) {}
+
+  /** Both home screen widgets, with an Add button each. */
+  openWidgets(): void {
+    void WidgetsSheetComponent.open(this.modalCtrl);
+  }
 
   ngOnInit(): void {
     this.email = this.storageService.getUserEmail() || '';
+    void this.loadEmailPrefs();
     this.subs.push(
       this.settingsService.profile$.subscribe((p) => {
         if (this.profileEdits === this.profileSavedAt) this.profile = { ...p };
@@ -229,6 +241,38 @@ export class SettingsPage implements OnInit, OnDestroy {
     return parts.length ? parts.join(' + ') : 'On';
   }
 
+  // ── Emails ──
+
+  emailPrefs: EmailPrefs = resolveEmailPrefs(null);
+  emailBusy = false;
+
+  get emailsLabel(): string {
+    const { weekly, nudges } = this.emailPrefs;
+    return weekly && nudges ? 'On' : weekly ? 'Weekly only' : nudges ? 'Milo\'s notes only' : 'Off';
+  }
+
+  async loadEmailPrefs(): Promise<void> {
+    this.emailPrefs = resolveEmailPrefs(await this.storageService.get<EmailPrefs>(EMAIL_PREFS_KEY).catch(() => null));
+  }
+
+  /** Flip one: read the latest first (an unsubscribe link may have changed the other one). */
+  async toggleEmail(kind: keyof EmailPrefs): Promise<void> {
+    if (this.emailBusy) return;
+    this.emailBusy = true;
+    try {
+      await this.loadEmailPrefs();
+      const next = { ...this.emailPrefs, [kind]: !this.emailPrefs[kind] };
+      this.emailPrefs = next;
+      await this.storageService.set(EMAIL_PREFS_KEY, next);
+      this.flashSaved();
+    } catch {
+      this.toastService.error("Email settings weren't saved", { detail: 'Check your connection and try again.' });
+      await this.loadEmailPrefs();
+    } finally {
+      this.emailBusy = false;
+    }
+  }
+
   get remindersOn(): boolean {
     return remindersOn(this.settings);
   }
@@ -323,6 +367,7 @@ export class SettingsPage implements OnInit, OnDestroy {
     if (kind === 'age' && !this.profile.age) this.setProfile({ age: 25 });
     if (kind === 'weight' && !this.profile.weight) this.setProfile({ weight: this.profile.weightUnit === 'kg' ? 70 : 155 });
     if (kind === 'height' && !this.profile.height) this.setProfile({ height: this.profile.heightUnit === 'cm' ? 170 : 5.58 });
+    if (kind === 'emails') void this.loadEmailPrefs();
     this.sheet = kind;
     this.sheetOpen = true;
   }

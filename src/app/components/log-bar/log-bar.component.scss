@@ -68,7 +68,12 @@ button {
   font-size: 21px;
   color: var(--ion-color-medium);
   flex: none;
-  &.milo { color: var(--ion-color-primary); background: var(--ui-primary-soft); }
+  // Milo keeps his brand green on every theme.
+  &.milo {
+    background: rgba(16, 185, 129, 0.14);
+    img { width: 32px; height: 32px; display: block; }
+    &:active img { transform: scale(0.92); }
+  }
 }
 
 .mic {

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home screen widgets (Milo's day, log bar), light. Dark: values-night/widget_colors.xml -->
+<resources>
+    <color name="widget_surface">#FFFFFFFF</color>
+    <color name="widget_text">#FF0B2A20</color>
+    <color name="widget_muted">#FF4B6B5F</color>
+    <color name="widget_label">#FF059669</color>
+    <color name="widget_protein">#FF0891B2</color>
+    <color name="widget_hungry">#FFB45309</color>
+    <color name="widget_thirsty">#FF0369A1</color>
+    <color name="widget_proud">#FF4D7C0F</color>
+    <color name="widget_soft">#FFD1FAE5</color>
+    <color name="widget_soft_text">#FF065F46</color>
+    <color name="widget_solid">#FF059669</color>
+    <color name="widget_solid_icon">#FFFFFFFF</color>
+    <color name="widget_track">#1F059669</color>
+    <color name="widget_carbs">#FFF59E0B</color>
+    <color name="widget_fat">#FFEC4899</color>
+</resources>

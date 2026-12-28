@@ -33,21 +33,29 @@ ion-content { --background: var(--ion-background-color); }
 }
 
 .msg-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: var(--theme-gradient);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   margin-bottom: 2px;
 
-  ion-icon {
-    font-size: 14px;
-    color: #fff;
-  }
+  img { width: 100%; height: 100%; display: block; }
+
+  // While Milo writes, he bobs gently.
+  &.thinking img { animation: milo-bob 1.1s ease-in-out infinite; }
 }
+
+@keyframes milo-bob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-2px) rotate(-4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msg-avatar.thinking img { animation: none; }
+}
+
+// Milo's face beside his name in the header.
+.page-head .tt { display: flex; align-items: center; gap: 12px; }
+.head-milo { width: 46px; height: 46px; flex: none; }
 
 // ── Bubbles ──
 .bubble {

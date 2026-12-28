@@ -8,12 +8,14 @@ import { MealService } from '../services/meal.service';
 import { AstraPage } from '../astra/astra.page';
 import { ScanFoodPage } from '../scan-food/scan-food.page';
 import { AddMealSheetComponent, AddMealChoice } from '../components/add-meal-sheet/add-meal-sheet.component';
+import { MiloIdeasComponent } from '../components/milo-ideas/milo-ideas.component';
 import { ToastService } from '../services/toast.service';
 import { DialogService } from '../services/dialog.service';
 import { SettingsService } from '../services/settings.service';
 import { LogBarComponent } from '../components/log-bar/log-bar.component';
 import { JournalEditorComponent } from '../components/journal-editor/journal-editor.component';
 import { JournalService } from '../services/journal.service';
+import { WidgetPromptService } from '../services/widget-prompt.service';
 import { JOURNAL_TAGS, JournalEntry, JournalTag, MOODS, Mood, moodOf } from '../models/journal.model';
 import {
   DailyLog,
@@ -37,6 +39,7 @@ import {
 })
 export class TodayPage implements OnInit, OnDestroy {
   @ViewChild(LogBarComponent) logBar?: LogBarComponent;
+  @ViewChild(MiloIdeasComponent) miloIdeas?: MiloIdeasComponent;
   log: DailyLog | null = null;
   goals: MacroGoals = { calories: 2000, protein: 150, carbs: 250, fat: 65, fiber: 30 };
   dailyMacros: Macros = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
@@ -74,8 +77,14 @@ export class TodayPage implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private toastService: ToastService,
     private settingsService: SettingsService,
-    private journal: JournalService
+    private journal: JournalService,
+    private widgetPrompt: WidgetPromptService
   ) {}
+
+  /** Milo's offer to go on the home screen is showing (it takes the meal-ideas slot). */
+  get widgetOffer$() {
+    return this.widgetPrompt.offer$;
+  }
 
   ngOnInit(): void {
     this.subs.push(
@@ -89,6 +98,9 @@ export class TodayPage implements OnInit, OnDestroy {
       this.route.queryParamMap.subscribe((p) => {
         const meal = p.get('log');
         if (meal) this.openLogFor(meal, p.get('date'));
+        // A home screen widget button: /tabs/today?date=…&widget=voice|scan|type
+        const w = p.get('widget');
+        if (w === 'voice' || w === 'scan' || w === 'type') this.openFromWidget(w, p.get('date'));
       }),
       this.mealService.goals$.subscribe((g) => (this.goals = g)),
       this.settingsService.settings$.subscribe((st) => (this.waterGoal = st.waterGoal || 3)),
@@ -116,6 +128,23 @@ export class TodayPage implements OnInit, OnDestroy {
       await this.mealService.loadDay(date);
     }
     setTimeout(() => this.logBar?.openFor(meal), 350); // after the page and bar have rendered
+  }
+
+  /** Speak, Scan or the log bar's text on a home screen widget: today, then that. */
+  private async openFromWidget(what: 'voice' | 'scan' | 'type', date: string | null): Promise<void> {
+    this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    const today = getTodayKey();
+    if ((date || today) !== this.selectedDate) {
+      this.selectedDate = today;
+      this.todayKey = today;
+      this.loadNotes();
+      await this.mealService.loadDay(today);
+    }
+    setTimeout(() => {
+      if (what === 'scan') void this.openScan();
+      else if (what === 'voice') void this.logBar?.startListening();
+      else this.logBar?.startTyping();
+    }, 350);
   }
 
   ngOnDestroy(): void {
@@ -335,6 +364,7 @@ export class TodayPage implements OnInit, OnDestroy {
         dayLabel: this.isToday ? 'today' : this.formatDayLabel(this.selectedDate),
         existingMealNames: (this.log?.meals || []).map((m) => m.name),
         templates,
+        miloIdeas: this.isToday ? this.miloIdeas?.summary ?? null : null,
       },
       cssClass: 'add-meal-sheet-modal',
       breakpoints: [0, 1],
@@ -344,6 +374,11 @@ export class TodayPage implements OnInit, OnDestroy {
     await modal.present();
 
     const { data, role } = await modal.onWillDismiss<AddMealChoice>();
+    if (role === 'milo') {
+      this.widgetPrompt.hideOffer(); // Milo's ideas need the slot back
+      await this.miloIdeas?.reveal();
+      return;
+    }
     if (role !== 'add' || !data) return;
 
     try {

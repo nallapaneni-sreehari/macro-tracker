@@ -38,6 +38,7 @@
         <button type="button" class="page-sub" (click)="calendarOpen = true" aria-label="Pick a date" aria-haspopup="dialog">
           {{ dateLabel }}<ion-icon name="chevron-down"></ion-icon>
         </button>
+        <app-widget-chip *ngIf="isToday"></app-widget-chip>
       </div>
       <div class="page-actions">
         <button type="button" class="icon-btn journal-btn" (click)="openJournal()" [attr.aria-label]="notes && !notes.length ? 'Journal, no note for this day yet' : 'Journal'">
@@ -146,6 +147,15 @@
         <div class="v">{{ (dailyMacros.fiber ?? 0) | number: '1.0-0' }}<small>/{{ goals.fiber ?? 0 }}g</small></div>
         <div class="meter"><i [style.width.%]="macroPercent(dailyMacros.fiber ?? 0, goals.fiber ?? 0)"></i></div>
       </div>
+    </div>
+
+    <!-- Milo's offer to go on the home screen, right after a save; it has this slot
+         while it shows (one Milo card at a time) -->
+    <app-widget-offer *ngIf="isToday"></app-widget-offer>
+
+    <!-- Milo's meal ideas (today only, from 11 am) -->
+    <div [hidden]="isToday && (widgetOffer$ | async)">
+      <app-milo-ideas [date]="selectedDate" [isToday]="isToday"></app-milo-ideas>
     </div>
 
     <!-- Meals -->

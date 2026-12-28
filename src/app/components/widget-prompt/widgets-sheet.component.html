@@ -1,0 +1,53 @@
+<div class="sheet ws-sheet">
+  <ng-container *ngIf="!steps; else howTo">
+    <div class="ws-h">
+      <img src="assets/milo/milo-happy.svg" alt="" />
+      <div>
+        <h2>Home screen widgets</h2>
+        <p class="ws-sub">See your day and log without opening the app</p>
+      </div>
+    </div>
+
+    <section class="ws-item">
+      <div class="ws-name">
+        <b>Milo's day</b>
+        <span>Calories, protein and water at a glance</span>
+      </div>
+      <app-widget-preview kind="milo"></app-widget-preview>
+      <div class="ws-on" *ngIf="onScreen('milo'); else addMilo"><ion-icon name="checkmark-circle"></ion-icon>On your home screen</div>
+      <ng-template #addMilo>
+        <button type="button" class="btn soft" [disabled]="busy" (click)="add('milo')"><ion-icon name="add"></ion-icon>Add to home screen</button>
+      </ng-template>
+    </section>
+
+    <section class="ws-item">
+      <div class="ws-name">
+        <b>Log bar</b>
+        <span>Speak, scan or type a meal from the home screen</span>
+      </div>
+      <app-widget-preview kind="logbar"></app-widget-preview>
+      <div class="ws-on" *ngIf="onScreen('logbar'); else addBar"><ion-icon name="checkmark-circle"></ion-icon>On your home screen</div>
+      <ng-template #addBar>
+        <button type="button" class="btn soft" [disabled]="busy" (click)="add('logbar')"><ion-icon name="add"></ion-icon>Add to home screen</button>
+      </ng-template>
+    </section>
+  </ng-container>
+
+  <!-- This launcher can't add a widget from the app: how to add it by hand -->
+  <ng-template #howTo>
+    <div class="ws-h">
+      <img src="assets/milo/milo-happy.svg" alt="" />
+      <div>
+        <h2>Add {{ stepsFor === 'logbar' ? 'the Log bar' : "Milo's day" }}</h2>
+        <p class="ws-sub">Your launcher needs you to do this part</p>
+      </div>
+    </div>
+    <ol class="ws-steps">
+      <li><span>1</span><p>Touch and hold an empty spot on your home screen</p></li>
+      <li><span>2</span><p>Tap <b>Widgets</b>, then find <b>MacroTracker</b></p></li>
+      <li><span>3</span><p>Drag <b>{{ stepsFor === 'logbar' ? 'the Log bar' : "Milo's day" }}</b> to where you want it</p></li>
+    </ol>
+    <app-widget-preview [kind]="stepsFor"></app-widget-preview>
+    <button type="button" class="btn ws-done" (click)="close()">Got it</button>
+  </ng-template>
+</div>

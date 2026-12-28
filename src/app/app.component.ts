@@ -10,6 +10,7 @@ import { LoginPage } from './login/login.page';
 import { BackNavService } from './services/back-nav.service';
 import { AuthService } from './services/auth.service';
 import { PushService } from './services/push.service';
+import { WidgetService } from './services/widget.service';
 
 @Component({
   selector: 'app-root',
@@ -31,7 +32,8 @@ export class AppComponent implements OnInit, OnDestroy {
     private storageService: StorageService,
     private toastService: ToastService,
     private authService: AuthService,
-    private pushService: PushService
+    private pushService: PushService,
+    private widgetService: WidgetService
   ) {
     this.initializeApp();
   }
@@ -51,6 +53,8 @@ export class AppComponent implements OnInit, OnDestroy {
       this.registerBackButton();
       // Meal reminders (Android): listen for taps, refresh this phone's token on the server
       this.pushService.start().catch((err) => console.warn('[push] start failed', err));
+      // Home screen widgets (Android): keep them current, open what their buttons ask for
+      this.widgetService.start().catch((err) => console.warn('[widget] start failed', err));
     });
   }
 
