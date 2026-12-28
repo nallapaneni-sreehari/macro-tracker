@@ -49,8 +49,11 @@ export class AppComponent implements OnInit, OnDestroy {
       // Restore email from persistent storage before checking login
       await this.authService.restoreSession();
       await this.storageService.restoreEmail();
-      if (!this.authService.isAuthenticated() || !this.storageService.getUserEmail()) {
+      const email = this.storageService.getUserEmail();
+      if (!this.authService.isAuthenticated() || !email) {
         this.promptForEmail();
+      } else {
+        await this.storageService.adoptOwner(email).catch(() => undefined);
       }
       this.registerBackButton();
       // Meal reminders (Android): listen for taps, refresh this phone's token on the server

@@ -72,8 +72,15 @@ export class LoginPage {
         }),
       );
       if (!response.token) throw new Error('No authentication token returned');
-      await this.authService.saveSession(this.email.trim().toLowerCase(), response.token);
-      this.storageService.setUserEmail(this.email.trim().toLowerCase());
+      const email = this.email.trim().toLowerCase();
+      await this.authService.saveSession(email, response.token);
+      this.storageService.setUserEmail(email);
+      // This phone's copy was another account's: wipe it and start the app
+      // fresh, so nothing of theirs stays on screen or gets saved into this one.
+      if (await this.storageService.claimFor(email)) {
+        window.location.replace('/');
+        return;
+      }
       await this.mealService.reloadAfterLogin();
       await this.settingsService.reload().catch(() => undefined); // this account's settings, not the last one's
       void this.pushService.refresh(); // reminders on for this account: this phone gets them

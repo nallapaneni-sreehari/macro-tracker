@@ -7,7 +7,6 @@ import { SettingsService } from '../services/settings.service';
 import { StorageService } from '../services/storage.service';
 import { ToastService } from '../services/toast.service';
 import { MealService } from '../services/meal.service';
-import { LoginPage } from '../login/login.page';
 import { AuthService } from '../services/auth.service';
 import { PushService, PushState } from '../services/push.service';
 import { WidgetPromptService } from '../services/widget-prompt.service';
@@ -579,12 +578,10 @@ export class SettingsPage implements OnInit, OnDestroy {
     if (!ok) return;
     await this.pushService.signOut(); // this phone stops getting the account's reminders
     await this.authService.clearSession();
-    const modal = await this.modalCtrl.create({
-      component: LoginPage,
-      backdropDismiss: false,
-      cssClass: 'login-modal-fullscreen',
-    });
-    await modal.present();
+    // Nothing of this account stays on the phone (the server keeps it all), and
+    // the app starts fresh: every screen and service forgets it, then shows sign-in.
+    await this.storageService.wipeLocal().catch(() => undefined);
+    window.location.replace('/');
   }
 
   async exportData(): Promise<void> {

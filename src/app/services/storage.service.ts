@@ -6,6 +6,11 @@ import { environment } from '../../environments/environment';
 import { DaySummary, summarizeDay } from '../models/nutrition.model';
 
 const USER_EMAIL_KEY = 'macro_tracker_user_email';
+const TOKEN_KEY = 'macro_tracker_auth_token';
+/** Whose data this device's copy is. Another account signing in never sees it. */
+const OWNER_KEY = 'mt_data_owner';
+/** Per-account choices kept in localStorage (the rest there belong to the phone). */
+const ACCOUNT_LOCAL_KEYS = ['mt_milo_ideas_hidden', 'mt_checkin_hidden'];
 const LOG_PREFIX = 'daily_log_';
 /** Local copy of every day's totals, so Trends can draw before the server answers. */
 const SUMMARIES_KEY = 'day_summaries';
@@ -59,6 +64,46 @@ export class StorageService {
     if (stored && !localStorage.getItem(USER_EMAIL_KEY)) {
       localStorage.setItem(USER_EMAIL_KEY, stored);
     }
+  }
+
+  /**
+   * Deletes this device's copy of the account's data (days, journal, goals,
+   * profile, settings, totals). The server keeps everything. Sign-in is left
+   * alone. Called at log out and when a different account signs in.
+   */
+  async wipeLocal(): Promise<number> {
+    await this.initLocal();
+    const keep = new Set([USER_EMAIL_KEY, TOKEN_KEY, OWNER_KEY]);
+    const keys = (await this._storage!.keys()).filter((k) => !keep.has(k));
+    await Promise.all(keys.map((k) => this._storage!.remove(k)));
+    await this._storage!.remove(OWNER_KEY);
+    ACCOUNT_LOCAL_KEYS.forEach((k) => localStorage.removeItem(k));
+    return keys.length;
+  }
+
+  /**
+   * Makes this device's copy belong to `email`. When it belonged to another
+   * account (or to nobody known), it's wiped first. Returns true when data
+   * was wiped: what's on screen may be that account's, so restart the app.
+   */
+  async claimFor(email: string): Promise<boolean> {
+    await this.initLocal();
+    const normalized = email.trim().toLowerCase();
+    const owner = await this._storage!.get(OWNER_KEY);
+    if (owner === normalized) return false;
+    const removed = await this.wipeLocal();
+    await this._storage!.set(OWNER_KEY, normalized);
+    return removed > 0;
+  }
+
+  /**
+   * At start-up, for a phone signed in before the owner tag existed: its copy
+   * is the signed-in account's, so tag it (no wipe: it may hold unsynced edits).
+   */
+  async adoptOwner(email: string): Promise<void> {
+    await this.initLocal();
+    const owner = await this._storage!.get(OWNER_KEY);
+    if (!owner) await this._storage!.set(OWNER_KEY, email.trim().toLowerCase());
   }
 
   async clearAuthSession(): Promise<void> {
@@ -286,7 +331,7 @@ export class StorageService {
       }
     }
     await this.initLocal();
-    const keep = new Set([USER_EMAIL_KEY, 'macro_tracker_auth_token']);
+    const keep = new Set([USER_EMAIL_KEY, TOKEN_KEY, OWNER_KEY]);
     const local = (await this._storage!.keys()).filter((k) => !keep.has(k));
     await Promise.all(local.map((k) => this._storage!.remove(k)));
   }
@@ -315,7 +360,7 @@ export class StorageService {
       }
     }
     await this.initLocal();
-    const skip = new Set([USER_EMAIL_KEY, 'macro_tracker_auth_token', SUMMARIES_KEY]);
+    const skip = new Set([USER_EMAIL_KEY, TOKEN_KEY, OWNER_KEY, SUMMARIES_KEY]);
     const keys = (await this._storage!.keys()).filter((k) => !skip.has(k)).sort();
     const values = await Promise.all(keys.map((k) => this._storage!.get(k)));
     const data: Record<string, unknown> = {};
