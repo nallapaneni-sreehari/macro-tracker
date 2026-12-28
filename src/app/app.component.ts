@@ -9,6 +9,7 @@ import { ToastService } from './services/toast.service';
 import { LoginPage } from './login/login.page';
 import { BackNavService } from './services/back-nav.service';
 import { AuthService } from './services/auth.service';
+import { PushService } from './services/push.service';
 
 @Component({
   selector: 'app-root',
@@ -29,7 +30,8 @@ export class AppComponent implements OnInit, OnDestroy {
     private zone: NgZone,
     private storageService: StorageService,
     private toastService: ToastService,
-    private authService: AuthService
+    private authService: AuthService,
+    private pushService: PushService
   ) {
     this.initializeApp();
   }
@@ -47,6 +49,8 @@ export class AppComponent implements OnInit, OnDestroy {
         this.promptForEmail();
       }
       this.registerBackButton();
+      // Meal reminders (Android): listen for taps, refresh this phone's token on the server
+      this.pushService.start().catch((err) => console.warn('[push] start failed', err));
     });
   }
 

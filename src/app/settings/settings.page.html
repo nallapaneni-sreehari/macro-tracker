@@ -96,6 +96,17 @@
       </button>
     </div>
 
+    <!-- Notifications -->
+    <h3 class="caption">Notifications</h3>
+    <div class="group">
+      <button type="button" class="row" (click)="openSheet('reminders')">
+        <span class="ri tone-fat"><ion-icon [name]="pushState === 'blocked' ? 'notifications-off-outline' : 'notifications-outline'"></ion-icon></span>
+        <span class="rl">Reminders<small>Missed meals and water</small></span>
+        <span class="rv">{{ remindersLabel }}</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
+    </div>
+
     <!-- Appearance -->
     <h3 class="caption">Appearance</h3>
     <div class="group">
@@ -285,6 +296,64 @@
               <small>{{ m.hint }}</small>
             </button>
           </div>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'reminders'">
+          <h2>Reminders</h2>
+          <p class="sub">A nudge only when you need one: a meal still empty, or behind on water.</p>
+
+          <p class="sub note" *ngIf="pushState === 'unsupported'">
+            <ion-icon name="phone-portrait-outline"></ion-icon>
+            Reminders arrive in the MacroTracker Android app. Changes here apply there too.
+          </p>
+          <p class="sub note warn" *ngIf="pushState === 'blocked'">
+            <ion-icon name="notifications-off-outline"></ion-icon>
+            Notifications are blocked for MacroTracker. Allow them in your phone's Settings → Apps → MacroTracker → Notifications.
+          </p>
+
+          <div class="group">
+            <button type="button" class="row" (click)="toggleReminders()"
+                    [disabled]="pushBusy" role="switch" [attr.aria-checked]="remindersOn">
+              <span class="ri tone-fat"><ion-icon name="notifications-outline"></ion-icon></span>
+              <span class="rl">Remind me<small>{{ remindersOn ? 'On for this account' : 'Off' }}</small></span>
+              <ion-spinner *ngIf="pushBusy" name="crescent" class="busy"></ion-spinner>
+              <ion-toggle class="passive" [checked]="remindersOn" aria-hidden="true" tabindex="-1"></ion-toggle>
+            </button>
+          </div>
+
+          <ng-container *ngIf="remindersOn">
+            <h3 class="caption">If nothing is logged by</h3>
+            <div class="group">
+              <div class="row" *ngFor="let m of trackedReminderMeals">
+                <span class="ri"><ion-icon [name]="mealIcon(m)"></ion-icon></span>
+                <span class="rl">{{ m }}<small *ngIf="!reminderTime(m)">No reminder</small></span>
+                <input class="time" type="time" *ngIf="reminderTime(m)" [value]="reminderTime(m)"
+                       (change)="setReminderTime(m, $any($event.target).value)" [attr.aria-label]="m + ' reminder time'" />
+                <ion-toggle [checked]="!!reminderTime(m)" (ionChange)="toggleMealReminder(m)" [attr.aria-label]="'Remind me about ' + m"></ion-toggle>
+              </div>
+              <div class="row plain" *ngIf="!trackedReminderMeals.length">
+                <span class="rl muted">Add Breakfast, Lunch, Snack or Dinner to your default meals to get reminders.</span>
+              </div>
+            </div>
+
+            <h3 class="caption">Water</h3>
+            <div class="group">
+              <div class="row">
+                <span class="ri tone-protein"><ion-icon name="water-outline"></ion-icon></span>
+                <span class="rl">Remind me to drink, every<small>{{ waterEvery ? '8 AM to 9 PM, only when you\'re behind your goal' : 'No water reminders' }}</small></span>
+              </div>
+              <div class="intervals" role="radiogroup" aria-label="Water reminder interval">
+                <button type="button" role="radio" *ngFor="let o of waterOptions" [class.on]="waterEvery === o.value"
+                        [attr.aria-checked]="waterEvery === o.value" (click)="setWaterEvery(o.value)">{{ o.label }}</button>
+              </div>
+            </div>
+
+            <button type="button" class="test-btn" *ngIf="pushState === 'on'" (click)="sendTest()" [disabled]="testing">
+              <ion-spinner *ngIf="testing" name="crescent"></ion-spinner>
+              <ion-icon *ngIf="!testing" name="paper-plane-outline"></ion-icon>
+              Send a test notification
+            </button>
+          </ng-container>
         </ng-container>
 
         <ng-container *ngSwitchCase="'theme'">

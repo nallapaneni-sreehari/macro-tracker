@@ -18,18 +18,32 @@ export class SettingsService {
   profile$ = new BehaviorSubject<UserProfile>(DEFAULT_PROFILE);
   settings$ = new BehaviorSubject<AppSettings>(DEFAULT_SETTINGS);
 
+  private ready: Promise<void>;
+
   constructor(private storage: StorageService) {
-    this.init();
+    this.ready = this.init();
   }
 
   private async init(): Promise<void> {
     const profile = await this.storage.get<UserProfile>(this.PROFILE_KEY);
-    if (profile) this.profile$.next(profile);
+    this.profile$.next(profile || DEFAULT_PROFILE);
 
     const settings = await this.storage.get<AppSettings>(this.SETTINGS_KEY);
-    if (settings) this.settings$.next({ ...DEFAULT_SETTINGS, ...settings });
+    this.settings$.next(settings ? { ...DEFAULT_SETTINGS, ...settings } : DEFAULT_SETTINGS);
 
     this.applyTheme(this.settings$.value.theme, this.settings$.value.colorMode);
+  }
+
+  /** The saved settings, once they have been read. */
+  async whenLoaded(): Promise<AppSettings> {
+    await this.ready.catch(() => undefined);
+    return this.settings$.value;
+  }
+
+  /** Read profile and settings again (after signing in to an account). */
+  reload(): Promise<void> {
+    this.ready = this.init();
+    return this.ready;
   }
 
   // ── Profile ──

@@ -7,6 +7,7 @@ import { NavController } from '@ionic/angular';
  * in separate stacks from the tab they were opened from, so a plain pop can't
  * find the way back. The order is fixed instead:
  *   Add food → its meal → where the meal was opened (History, else Today).
+ *   Journal → Today.
  * The meal's origin rides along as ?from=history.
  * Used by the pages' back buttons and the phone's Back button alike.
  */
@@ -23,6 +24,10 @@ export class BackNavService {
 
     if (segs[0] === 'tabs' && segs[1] === 'add-food' && segs.length >= 4) {
       await this.navCtrl.navigateBack(['/tabs/meal', segs[2], segs[3]], { queryParams: query });
+      return true;
+    }
+    if (segs[0] === 'tabs' && segs[1] === 'journal') {
+      await this.navCtrl.navigateBack(['/tabs/today']);
       return true;
     }
     if (segs[0] === 'tabs' && segs[1] === 'meal') {

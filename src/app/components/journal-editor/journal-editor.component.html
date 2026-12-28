@@ -1,0 +1,78 @@
+<ion-content class="je" [scrollY]="false">
+  <div class="je-wrap">
+    <div class="je-top">
+      <button type="button" class="je-link" (click)="cancel()">Cancel</button>
+      <span class="je-acts">
+        <button type="button" class="icon-btn sm" *ngIf="entry" (click)="remove()" aria-label="Delete note">
+          <ion-icon name="trash-outline"></ion-icon>
+        </button>
+        <button type="button" class="je-done" [disabled]="!canSave || saving" (click)="save()">Done</button>
+      </span>
+    </div>
+
+    <div class="je-date">
+      {{ dayName }}
+      <small>{{ dateLine }}</small>
+    </div>
+
+    <textarea
+      #ta
+      class="je-text"
+      [(ngModel)]="text"
+      [maxlength]="max"
+      aria-label="Your note"
+      placeholder="How was the day? How did you feel, and what made you eat more or less?"></textarea>
+
+    <div class="je-metas">
+      <button type="button" class="je-mood" [class.set]="moodInfo" [style.--mc]="moodInfo?.rgb" (click)="openFeel()">
+        <span class="e" *ngIf="moodInfo; else noMood">{{ moodInfo.emoji }}</span>
+        <ng-template #noMood><ion-icon name="happy-outline"></ion-icon></ng-template>
+        {{ moodInfo?.label || 'Add mood' }}
+        <ion-icon name="chevron-down" class="dn"></ion-icon>
+      </button>
+      <button type="button" class="chip sm on" *ngFor="let t of pickedTags" (click)="toggleTag(t.id)" [attr.aria-label]="'Remove ' + t.label">
+        <ion-icon [name]="t.icon"></ion-icon>{{ t.label }}
+      </button>
+      <button type="button" class="chip sm" (click)="openFeel()"><ion-icon name="add"></ion-icon>Tag</button>
+    </div>
+
+    <div class="je-bar">
+      <button type="button" class="je-tb" (click)="voice()" aria-label="Voice note (coming soon)">
+        <ion-icon name="mic-outline"></ion-icon><span class="soon">SOON</span>
+      </button>
+      <button type="button" class="je-tb" (click)="openFeel()" aria-label="Mood and tags">
+        <ion-icon name="happy-outline"></ion-icon>
+      </button>
+      <span class="je-count" [class.near]="text.length > max - 100">{{ text.length }} / {{ max }}</span>
+    </div>
+  </div>
+
+  <!-- How do you feel? -->
+  <div slot="fixed" class="je-scrim" *ngIf="feelOpen" (click)="closeFeel()" aria-hidden="true"></div>
+  <div slot="fixed" class="je-sheet" *ngIf="feelOpen" role="dialog" aria-label="Mood and tags">
+    <div class="handle"></div>
+    <div class="sh-h">
+      <b>How do you feel?</b>
+      <button type="button" class="icon-btn sm" (click)="closeFeel()" aria-label="Close"><ion-icon name="close"></ion-icon></button>
+    </div>
+    <div class="moods">
+      <button
+        type="button"
+        class="mood"
+        *ngFor="let m of moods"
+        [class.on]="m.value === mood"
+        [style.--mc]="m.rgb"
+        [attr.aria-pressed]="m.value === mood"
+        (click)="pickMood(m.value)">
+        <span>{{ m.emoji }}</span>{{ m.label }}
+      </button>
+    </div>
+    <h3 class="caption">What's going on?</h3>
+    <div class="chips">
+      <button type="button" class="chip" *ngFor="let t of tags" [class.on]="picked.has(t.id)" [attr.aria-pressed]="picked.has(t.id)" (click)="toggleTag(t.id)">
+        <ion-icon [name]="t.icon"></ion-icon>{{ t.label }}
+      </button>
+    </div>
+    <button type="button" class="btn" (click)="closeFeel()">Done</button>
+  </div>
+</ion-content>

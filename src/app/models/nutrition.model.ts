@@ -90,8 +90,32 @@ export interface AppSettings {
   showFiber: boolean;
   showSugar: boolean;
   showSodium: boolean;
+  /** Unused: saved as false for everyone before reminders existed. See remindersEnabled. */
   notificationsEnabled: boolean;
+  /** Reminders (missed meals, water). On unless the user turns them off: missing = on. */
+  remindersEnabled?: boolean;
+  /** Remind after this local time ('HH:MM') if the meal is still empty; null = no reminder. Missing = server defaults. */
+  mealReminders?: { [meal: string]: string | null };
+  /** Minutes between water reminders (60, 90, 120, 180); null = off; missing = every 2 h. */
+  waterReminderEvery?: number | null;
 }
+
+/** Same defaults as the server's notifications/preferences.js. */
+export const DEFAULT_WATER_REMINDER_EVERY = 120;
+export const remindersOn = (s: AppSettings): boolean => s.remindersEnabled !== false;
+export const waterReminderEvery = (s: AppSettings): number | null =>
+  s.waterReminderEvery === undefined ? DEFAULT_WATER_REMINDER_EVERY : s.waterReminderEvery;
+
+/** Same as the server's notifications/preferences.js defaults. */
+export const DEFAULT_MEAL_REMINDERS: { [meal: string]: string | null } = { Breakfast: '10:30', Lunch: '14:30', Snack: null, Dinner: '21:30' };
+/** Water reminder choices; the server sends them between 8 AM and 9 PM (notifications/preferences.js WATER_WINDOW). */
+export const WATER_REMINDER_OPTIONS: { value: number | null; label: string }[] = [
+  { value: null, label: 'Off' },
+  { value: 60, label: '1 h' },
+  { value: 90, label: '1.5 h' },
+  { value: 120, label: '2 h' },
+  { value: 180, label: '3 h' },
+];
 
 export const DEFAULT_PROFILE: UserProfile = {
   email: '',
