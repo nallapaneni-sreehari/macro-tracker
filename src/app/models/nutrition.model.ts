@@ -100,6 +100,23 @@ export interface AppSettings {
   waterReminderEvery?: number | null;
 }
 
+/**
+ * Which optional emails the user wants (stored as "email_prefs", apart from the settings, so
+ * an unsubscribe from an email link can't be undone by the app saving its settings).
+ * Missing = on. Same as the server's emails/preferences.js.
+ */
+export interface EmailPrefs {
+  /** The weekly report, Monday mornings. */
+  weekly: boolean;
+  /** "We miss you" after 5 quiet days, at most once a month. */
+  nudges: boolean;
+}
+export const EMAIL_PREFS_KEY = 'email_prefs';
+export const resolveEmailPrefs = (v: Partial<EmailPrefs> | null | undefined): EmailPrefs => ({
+  weekly: v?.weekly !== false,
+  nudges: v?.nudges !== false,
+});
+
 /** Same defaults as the server's notifications/preferences.js. */
 export const DEFAULT_WATER_REMINDER_EVERY = 120;
 export const remindersOn = (s: AppSettings): boolean => s.remindersEnabled !== false;

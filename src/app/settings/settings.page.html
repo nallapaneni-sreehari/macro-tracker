@@ -105,6 +105,12 @@
         <span class="rv">{{ remindersLabel }}</span>
         <ion-icon class="chev" name="chevron-forward"></ion-icon>
       </button>
+      <button type="button" class="row" (click)="openSheet('emails')">
+        <span class="ri tone-protein"><ion-icon name="mail-outline"></ion-icon></span>
+        <span class="rl">Emails<small>Weekly report and Milo's notes</small></span>
+        <span class="rv">{{ emailsLabel }}</span>
+        <ion-icon class="chev" name="chevron-forward"></ion-icon>
+      </button>
     </div>
 
     <!-- Home screen widgets (Android) -->
@@ -367,6 +373,25 @@
               Send a test notification
             </button>
           </ng-container>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'emails'">
+          <h2>Emails</h2>
+          <p class="sub">Sent to {{ email || 'your email' }}. Sign-in codes always arrive.</p>
+          <div class="group">
+            <button type="button" class="row" (click)="toggleEmail('weekly')" [disabled]="emailBusy"
+                    role="switch" [attr.aria-checked]="emailPrefs.weekly">
+              <span class="ri tone-protein"><ion-icon name="bar-chart-outline"></ion-icon></span>
+              <span class="rl">Weekly report<small>Your week in numbers, Monday mornings</small></span>
+              <ion-toggle class="passive" [checked]="emailPrefs.weekly" aria-hidden="true" tabindex="-1"></ion-toggle>
+            </button>
+            <button type="button" class="row" (click)="toggleEmail('nudges')" [disabled]="emailBusy"
+                    role="switch" [attr.aria-checked]="emailPrefs.nudges">
+              <span class="ri tone-fat"><ion-icon name="heart-outline"></ion-icon></span>
+              <span class="rl">We miss you<small>A note from Milo after 5 quiet days, at most once a month</small></span>
+              <ion-toggle class="passive" [checked]="emailPrefs.nudges" aria-hidden="true" tabindex="-1"></ion-toggle>
+            </button>
+          </div>
         </ng-container>
 
         <ng-container *ngSwitchCase="'theme'">
