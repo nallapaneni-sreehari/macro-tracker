@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;overflow:hidden}
+body{font-family:'Plus Jakarta Sans',sans-serif;color:#0B2A20}
+.art{display:none;position:relative;overflow:hidden}
+.wm b{font-weight:800}.wm span{font-weight:500}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="sprout" viewBox="0 0 100 100"><path d="M50 78V46" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/><path d="M50 56C33 56 23 45 23 30C39 30 50 40 50 56Z" fill="#6EE7B7"/><path d="M50 48C50 32 60 21 77 21C77 37 67 48 50 48Z" fill="#A3E635"/></symbol>
+  <symbol id="top" viewBox="0 0 100 100"><path d="M50 34V22" stroke="#065F46" stroke-width="4" stroke-linecap="round"/><path d="M50 27C41 27 35 22 35 14C44 14 50 19 50 27Z" fill="#10B981"/><path d="M50 24C50 16 55 10 65 10C65 18 59 24 50 24Z" fill="#84CC16"/></symbol>
+  <symbol id="happy" viewBox="0 0 100 100"><use href="#top"/><circle cx="50" cy="62" r="30" fill="#6EE7B7"/><circle cx="41" cy="58" r="4" fill="#0B2A20"/><circle cx="59" cy="58" r="4" fill="#0B2A20"/><path d="M42 68Q50 75 58 68" fill="none" stroke="#0B2A20" stroke-width="4" stroke-linecap="round"/><circle cx="33" cy="66" r="3.5" fill="#F9A8A8"/><circle cx="67" cy="66" r="3.5" fill="#F9A8A8"/></symbol>
+  <symbol id="hungry" viewBox="0 0 100 100"><use href="#top"/><circle cx="50" cy="62" r="30" fill="#FCD34D"/><path d="M36 58Q41 53 46 58M54 58Q59 53 64 58" fill="none" stroke="#0B2A20" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="71" rx="6" ry="5" fill="#0B2A20"/></symbol>
+  <symbol id="thirsty" viewBox="0 0 100 100"><use href="#top"/><circle cx="50" cy="62" r="30" fill="#7DD3FC"/><circle cx="41" cy="58" r="4" fill="#0B2A20"/><circle cx="59" cy="58" r="4" fill="#0B2A20"/><path d="M43 70H57" stroke="#0B2A20" stroke-width="4" stroke-linecap="round"/><path d="M80 40C76 46 76 50 80 50C84 50 84 46 80 40Z" fill="#0284C7"/></symbol>
+  <symbol id="proud" viewBox="0 0 100 100"><use href="#top"/><circle cx="50" cy="62" r="30" fill="#A3E635"/><path d="M36 59Q41 53 46 59M54 59Q59 53 64 59" fill="none" stroke="#0B2A20" stroke-width="4" stroke-linecap="round"/><path d="M40 67Q50 78 60 67Z" fill="#0B2A20"/><circle cx="33" cy="67" r="3.5" fill="#F9A8A8"/><circle cx="67" cy="67" r="3.5" fill="#F9A8A8"/></symbol>
+</defs></svg>
+
+<!-- Notification pictures, 1024×512: Android shows the middle square as the thumbnail and the whole picture when expanded -->
+<div class="art" id="milo-happy" style="width:1024px;height:512px;background:#D1FAE5"><svg width="440" height="440" style="position:absolute;left:292px;top:20px" aria-hidden="true"><use href="#happy"/></svg></div>
+<div class="art" id="milo-hungry" style="width:1024px;height:512px;background:#FEF3C7"><svg width="440" height="440" style="position:absolute;left:292px;top:20px" aria-hidden="true"><use href="#hungry"/></svg></div>
+<div class="art" id="milo-thirsty" style="width:1024px;height:512px;background:#E0F2FE"><svg width="440" height="440" style="position:absolute;left:292px;top:20px" aria-hidden="true"><use href="#thirsty"/></svg></div>
+<div class="art" id="milo-proud" style="width:1024px;height:512px;background:#ECFCCB"><svg width="440" height="440" style="position:absolute;left:292px;top:20px" aria-hidden="true"><use href="#proud"/></svg></div>
+
+<!-- Play Store icon 512 (full square; the store rounds it) and favicon -->
+<div class="art" id="play-icon" style="width:512px;height:512px;background:#065F46"><svg width="512" height="512" aria-hidden="true"><use href="#sprout"/></svg></div>
+<div class="art" id="favicon" style="width:64px;height:64px"><svg width="64" height="64" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#065F46"/><use href="#sprout"/></svg></div>
+
+<!-- Play Store feature graphic 1024×500 -->
+<div class="art" id="feature" style="width:1024px;height:500px;background:#FFFFFF">
+  <div style="position:absolute;right:-170px;bottom:-230px;width:680px;height:680px;border-radius:50%;background:#D1FAE5"></div>
+  <svg width="400" height="400" style="position:absolute;right:40px;bottom:20px" aria-hidden="true"><use href="#happy"/></svg>
+  <div style="position:absolute;left:64px;top:64px;width:500px;display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;align-items:center;gap:14px"><svg width="56" height="56" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23" fill="#065F46"/><use href="#sprout"/></svg><span class="wm" style="font-size:30px;color:#065F46;letter-spacing:-.03em"><b>macro</b><span>tracker</span></span></div>
+    <div style="font-size:70px;font-weight:800;line-height:1.02;letter-spacing:-.035em">Small meals.<br>Big change.</div>
+    <div style="font-size:26px;font-weight:500;color:#33524A;line-height:1.35;width:420px">Milo reminds you. You just eat and tell him.</div>
+  </div>
+</div>
+
+<!-- Social ad 1080×1080 -->
+<div class="art" id="social" style="width:1080px;height:1080px;background:#065F46;color:#FFFFFF">
+  <div style="position:absolute;left:84px;top:96px;right:84px;font-size:92px;font-weight:800;line-height:1.02;letter-spacing:-.035em">Just say what<br>you ate.</div>
+  <div style="position:absolute;left:84px;top:380px;max-width:640px;padding:30px 36px;border-radius:40px 40px 40px 10px;background:#FFFFFF;color:#0B2A20;font-size:40px;font-weight:700;line-height:1.25">“Two idlis, sambar and a filter coffee.”</div>
+  <div style="position:absolute;left:84px;top:600px;display:flex;align-items:center;gap:14px;padding:18px 28px;border-radius:999px;background:#0B3D2E;font-size:32px;font-weight:700;color:#A3E635"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#A3E635" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Added to Breakfast</div>
+  <svg width="380" height="380" style="position:absolute;right:70px;top:470px" aria-hidden="true"><use href="#happy"/></svg>
+  <div style="position:absolute;left:84px;right:84px;bottom:80px;display:flex;align-items:center;justify-content:space-between">
+    <span class="wm" style="font-size:44px;letter-spacing:-.03em"><b>macro</b><span>tracker</span></span>
+    <span style="padding:16px 28px;border-radius:999px;background:#A3E635;color:#0B2A20;font-size:30px;font-weight:800">Free on Android</span>
+  </div>
+</div>
+
+<!-- Story 1080×1920 -->
+<div class="art" id="story" style="width:1080px;height:1920px;background:#D1FAE5">
+  <div style="position:absolute;left:90px;right:90px;top:220px;text-align:center;font-size:110px;font-weight:800;line-height:1.02;letter-spacing:-.035em">Grow one good habit a day.</div>
+  <svg width="600" height="600" style="position:absolute;left:240px;top:620px" aria-hidden="true"><use href="#happy"/></svg>
+  <div style="position:absolute;left:0;right:0;top:1250px;text-align:center;font-size:40px;font-weight:600;color:#33524A;line-height:1.4">Milo reminds you to eat and drink.<br>You just tell him what you had.</div>
+  <div style="position:absolute;left:0;right:0;bottom:210px;display:flex;flex-direction:column;align-items:center;gap:36px">
+    <span style="padding:30px 64px;border-radius:999px;background:#065F46;color:#FFFFFF;font-size:44px;font-weight:800">Get the app</span>
+    <span class="wm" style="font-size:52px;color:#065F46;letter-spacing:-.03em"><b>macro</b><span>tracker</span></span>
+  </div>
+</div>
+
+<script>
+  var id = location.hash.slice(1);
+  var el = document.getElementById(id);
+  if (el) el.style.display = 'block';
+</script>
+</body>
+</html>
