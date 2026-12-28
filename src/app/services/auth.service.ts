@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Storage } from '@ionic/storage-angular';
+import { MiloWidget, widgetsSupported } from './milo-widget.plugin';
 
 const TOKEN_KEY = 'macro_tracker_auth_token';
 const USER_EMAIL_KEY = 'macro_tracker_user_email';
@@ -47,6 +48,8 @@ export class AuthService {
   }
 
   async clearSession(): Promise<void> {
+    // The home screen widgets hold a copy of the session (for + Glass): drop it too.
+    if (widgetsSupported()) MiloWidget.clear().catch(() => undefined);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_EMAIL_KEY);
     const storage = await this.storageReady;

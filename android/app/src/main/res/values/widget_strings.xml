@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_milo_day">Milo\'s day</string>
+    <string name="widget_milo_day_desc">Calories and protein left, with Milo, and buttons to speak, scan or add a glass of water</string>
+    <string name="widget_log_bar">Log bar</string>
+    <string name="widget_log_bar_desc">Speak, scan or type what you ate, right from your home screen</string>
+    <string name="widget_log_hint">What did you eat?</string>
+    <string name="widget_speak">Speak a meal</string>
+    <string name="widget_scan">Scan a meal</string>
+    <string name="widget_add_water">Add a glass of water</string>
+</resources>

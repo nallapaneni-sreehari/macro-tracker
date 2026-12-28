@@ -27,6 +27,25 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
+        <!-- Home screen widgets: Milo's day and the log bar (java/.../widget) -->
+        <receiver
+            android:name=".widget.MiloDayWidget"
+            android:exported="false"
+            android:label="@string/widget_milo_day">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_milo_day" />
+        </receiver>
+        <receiver
+            android:name=".widget.LogBarWidget"
+            android:exported="false"
+            android:label="@string/widget_log_bar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_log_bar" />
+        </receiver>
         <!-- Push (Firebase Cloud Messaging): icon, colour and channel for notifications sent while the app is closed -->
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_notify" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/notification_accent" />

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Log bar (4x1): like a search bar. Milo, "What did you eat?", Scan, Speak. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_pill"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingTop="5dp"
+    android:paddingEnd="6dp"
+    android:paddingBottom="5dp">
+
+    <ImageView
+        android:id="@+id/face"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:contentDescription="@null"
+        android:src="@drawable/milo_happy" />
+
+    <TextView
+        android:id="@+id/hint"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="10dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:text="@string/widget_log_hint"
+        android:textColor="@color/widget_muted"
+        android:textSize="14sp" />
+
+    <ImageView
+        android:id="@+id/btn_cam"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@drawable/widget_btn_soft"
+        android:contentDescription="@string/widget_scan"
+        android:padding="10dp"
+        android:src="@drawable/ic_w_cam" />
+
+    <ImageView
+        android:id="@+id/btn_mic"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/widget_btn_solid"
+        android:contentDescription="@string/widget_speak"
+        android:padding="12dp"
+        android:src="@drawable/ic_w_mic" />
+</LinearLayout>

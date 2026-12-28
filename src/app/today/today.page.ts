@@ -91,6 +91,9 @@ export class TodayPage implements OnInit, OnDestroy {
       this.route.queryParamMap.subscribe((p) => {
         const meal = p.get('log');
         if (meal) this.openLogFor(meal, p.get('date'));
+        // A home screen widget button: /tabs/today?date=…&widget=voice|scan|type
+        const w = p.get('widget');
+        if (w === 'voice' || w === 'scan' || w === 'type') this.openFromWidget(w, p.get('date'));
       }),
       this.mealService.goals$.subscribe((g) => (this.goals = g)),
       this.settingsService.settings$.subscribe((st) => (this.waterGoal = st.waterGoal || 3)),
@@ -118,6 +121,23 @@ export class TodayPage implements OnInit, OnDestroy {
       await this.mealService.loadDay(date);
     }
     setTimeout(() => this.logBar?.openFor(meal), 350); // after the page and bar have rendered
+  }
+
+  /** Speak, Scan or the log bar's text on a home screen widget: today, then that. */
+  private async openFromWidget(what: 'voice' | 'scan' | 'type', date: string | null): Promise<void> {
+    this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+    const today = getTodayKey();
+    if ((date || today) !== this.selectedDate) {
+      this.selectedDate = today;
+      this.todayKey = today;
+      this.loadNotes();
+      await this.mealService.loadDay(today);
+    }
+    setTimeout(() => {
+      if (what === 'scan') void this.openScan();
+      else if (what === 'voice') void this.logBar?.startListening();
+      else this.logBar?.startTyping();
+    }, 350);
   }
 
   ngOnDestroy(): void {
