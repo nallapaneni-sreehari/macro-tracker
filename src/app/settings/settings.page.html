@@ -126,6 +126,19 @@
       </div>
     </ng-container>
 
+    <!-- App version and in-app updates (Android) -->
+    <ng-container *ngIf="appUpdate.supported">
+      <h3 class="caption">App</h3>
+      <div class="group">
+        <button type="button" class="row" (click)="checkUpdates()">
+          <span class="ri tone-protein"><ion-icon [name]="update.stage === 'idle' ? 'checkmark-circle-outline' : 'arrow-down-circle-outline'"></ion-icon></span>
+          <span class="rl">Check for updates<small>Version {{ appVersion }}</small></span>
+          <span class="rv">{{ updateLabel }}</span>
+          <ion-icon class="chev" name="chevron-forward"></ion-icon>
+        </button>
+      </div>
+    </ng-container>
+
     <!-- Appearance -->
     <h3 class="caption">Appearance</h3>
     <div class="group">
@@ -167,7 +180,7 @@
     </div>
 
     <footer class="foot">
-      MacroTracker 1.0.0<br />
+      MacroTracker{{ appVersion ? ' ' + appVersion : '' }}<br />
       <a href="https://macrostracker.iamsreehari.in/privacy" target="_blank" rel="noopener">Privacy policy</a>
       ·
       <a href="https://macrostracker.iamsreehari.in/feedback" target="_blank" rel="noopener">Send feedback</a>
@@ -388,7 +401,7 @@
             <button type="button" class="row" (click)="toggleEmail('nudges')" [disabled]="emailBusy"
                     role="switch" [attr.aria-checked]="emailPrefs.nudges">
               <span class="ri tone-fat"><ion-icon name="heart-outline"></ion-icon></span>
-              <span class="rl">We miss you<small>A note from Milo after 5 quiet days, at most once a month</small></span>
+              <span class="rl">We miss you<small>A few notes from Milo when you go quiet, then he stops</small></span>
               <ion-toggle class="passive" [checked]="emailPrefs.nudges" aria-hidden="true" tabindex="-1"></ion-toggle>
             </button>
           </div>

@@ -331,6 +331,25 @@ Open the draft on GitHub, check the notes and the file, then press **Publish** (
 
 Do not commit APK files to the repo.
 
+### 8.1 In-app updates: publishing is what updates the phones
+
+From v1.4, the Android app updates itself. At start and on resume (at most every 6 hours) it asks `GET /api/app/latest`; the server reads the **latest published** GitHub release (`macros-tracker-server/lib/app-release.js`, cached for an hour). If its `versionCode` is higher than the phone's, the app opens its full-screen What's new page; **Update** downloads `MacroTracker.apk` inside the app with a progress bar, checks it (size, SHA-256 from GitHub, same package, newer, same signing key) and hands it to Android's installer. Drafts and pre-releases are never offered, so check the draft first and publish when it's right.
+
+What the release must have, because the app reads it from there:
+
+| In the release | Used for |
+|---|---|
+| An asset ending in `.apk` (always `MacroTracker.apk`) | The download (URL, size and SHA-256) |
+| `- **versionCode**: 6` in the notes | **Required.** Compared with the phone's versionCode; without it nothing is offered |
+| `- **versionName**: 1.5` | "Update to 1.5" (falls back to the tag) |
+| The first `> ` line | The page's headline: first sentence = title (keep it short, e.g. "Meet Milo."), the rest = subtitle |
+| Each `### ` heading under `## What's New`, with its first bullet | The feature cards (the first 6; emoji are dropped) |
+| Optional `- **minVersionCode**: 5` | Phones below it get a page they can't close (use only when an old app can't work with the server any more) |
+
+Check what phones will see: `curl https://macrostracker.iamsreehari.in/api/app/latest` (204 = nothing published). After replacing an APK in a published release, the server picks up the new checksum within an hour. Phones that already downloaded the old file check it again before installing.
+
+Android always shows its own "Do you want to update this app?" dialog, and on the first update asks once to allow MacroTracker to install apps; the app explains this first. Settings → App → Check for updates checks at once.
+
 ---
 
 ## 9. Quick checklist
@@ -347,6 +366,7 @@ Do not commit APK files to the repo.
 [ ] apksigner verify ok; same certificate as last release; versionCode correct
 [ ] installed on a phone with adb install -r; smoke test passed
 [ ] GitHub release created with MacroTracker.apk, notes checked, published as latest
+[ ] notes have **versionCode**, and /api/app/latest shows the new version (phones update from it)
 ```
 
 ---

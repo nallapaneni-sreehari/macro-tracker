@@ -11,6 +11,7 @@ import { BackNavService } from './services/back-nav.service';
 import { AuthService } from './services/auth.service';
 import { PushService } from './services/push.service';
 import { WidgetService } from './services/widget.service';
+import { AppUpdateService } from './services/app-update.service';
 
 @Component({
   selector: 'app-root',
@@ -33,7 +34,8 @@ export class AppComponent implements OnInit, OnDestroy {
     private toastService: ToastService,
     private authService: AuthService,
     private pushService: PushService,
-    private widgetService: WidgetService
+    private widgetService: WidgetService,
+    private appUpdate: AppUpdateService
   ) {
     this.initializeApp();
   }
@@ -55,6 +57,8 @@ export class AppComponent implements OnInit, OnDestroy {
       this.pushService.start().catch((err) => console.warn('[push] start failed', err));
       // Home screen widgets (Android): keep them current, open what their buttons ask for
       this.widgetService.start().catch((err) => console.warn('[widget] start failed', err));
+      // In-app updates (Android): a newer version opens the What's new page with Update
+      this.appUpdate.start().catch((err) => console.warn('[update] start failed', err));
     });
   }
 

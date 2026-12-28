@@ -1,0 +1,300 @@
+// The full-screen What's new page (design U2). The hero and the main button stay Sprout
+// green in every theme (it's Milo's page); cards and text follow the theme tokens.
+
+$green-900: #065f46;
+$green-700: #047857;
+$green-600: #059669;
+$green-400: #34d399;
+
+// Green ink for numbers and the percent: darker on light, lighter on dark (follows the app's mode)
+:host { --au-ink: #{$green-700}; }
+:host-context(body.mode-dark) { --au-ink: #{$green-400}; }
+@media (prefers-color-scheme: dark) {
+  :host-context(body:not(.mode-light)) { --au-ink: #{$green-400}; }
+}
+
+.au {
+  --background: linear-gradient(180deg, rgba(16, 185, 129, 0.12) 0%, var(--ion-background-color) 42%);
+}
+
+.au-wrap {
+  position: relative;
+  padding: calc(env(safe-area-inset-top, 0px) + 18px) 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.au-x {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 26px);
+  right: 26px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 20px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.au-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 20px 20px 22px;
+  min-height: 188px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #fff;
+  background: linear-gradient(150deg, $green-900 0%, $green-600 60%, $green-400 100%);
+  box-shadow: 0 14px 34px rgba(6, 95, 70, 0.28);
+  animation: au-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  h1 {
+    margin: 2px 0 0;
+    max-width: 72%;
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0;
+    max-width: 68%;
+    font-size: 13.5px;
+    line-height: 1.4;
+    font-weight: 600;
+    color: #d1fae5;
+  }
+}
+
+.au-k {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #a7f3d0;
+}
+
+.au-meta {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #d1fae5;
+}
+
+.au-milo {
+  position: absolute;
+  right: 6px;
+  bottom: -10px;
+  width: 104px;
+  height: 104px;
+  pointer-events: none;
+}
+
+.au-req {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(var(--ion-color-warning-rgb), 0.14);
+  color: var(--ion-text-color);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.au-feats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.au-feat {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow);
+  animation: au-rise 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  .n {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: rgba(16, 185, 129, 0.16);
+    color: var(--au-ink);
+    font-weight: 800;
+    font-size: 13px;
+  }
+
+  div {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  b {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ion-text-color);
+  }
+
+  span {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--ion-color-medium);
+    font-weight: 500;
+  }
+}
+
+.au-foot {
+  background: var(--ion-background-color);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.06);
+}
+
+.au-foot-in {
+  padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 14px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  .btn { margin: 0; }
+}
+
+.btn.au-go {
+  background: $green-600;
+  color: #fff;
+  min-height: 50px;
+  font-size: 15px;
+}
+
+.btn.au-later {
+  color: var(--ion-color-medium);
+  font-weight: 700;
+}
+
+.au-prog {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 4px 0 2px;
+}
+
+.au-bar {
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(16, 185, 129, 0.18);
+
+  i {
+    display: block;
+    height: 100%;
+    min-width: 12px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #10b981, $green-600);
+    transition: width 0.25s linear;
+  }
+}
+
+.au-num {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+
+  b {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 800;
+    color: var(--au-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    color: var(--ion-color-medium);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  ion-icon { font-size: 16px; }
+}
+
+.au-note {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ion-color-medium);
+  font-weight: 600;
+}
+
+.au-step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+
+  img { width: 44px; height: 44px; flex: none; }
+
+  div { display: flex; flex-direction: column; gap: 3px; }
+
+  > div > b { font-size: 14.5px; color: var(--ion-text-color); }
+
+  span {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ion-text-color);
+    font-weight: 500;
+
+    b { font-weight: 800; }
+  }
+}
+
+.au-err {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(var(--ion-color-danger-rgb), 0.1);
+  color: var(--ion-color-danger);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+
+  ion-icon { font-size: 20px; flex: none; }
+}
+
+@keyframes au-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .au-hero,
+  .au-feat { animation: none; }
+  .au-bar i { transition: none; }
+}

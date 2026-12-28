@@ -432,8 +432,9 @@ ion-loading .loading-wrapper {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
 }
 
-/* ── Login modal: full-screen with no sheet rounding ── */
-.login-modal-fullscreen {
+/* ── Login modal and the in-app update page: full-screen with no sheet rounding ── */
+.login-modal-fullscreen,
+.app-update-modal {
   --width: 100%;
   --height: 100%;
   --border-radius: 0;

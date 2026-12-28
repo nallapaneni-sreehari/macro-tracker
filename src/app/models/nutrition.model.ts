@@ -108,7 +108,7 @@ export interface AppSettings {
 export interface EmailPrefs {
   /** The weekly report, Monday mornings. */
   weekly: boolean;
-  /** "We miss you" after 5 quiet days, at most once a month. */
+  /** "We miss you": up to 4 notes per quiet spell (after 5 quiet days, then 9, 16 and 30 days apart). */
   nudges: boolean;
 }
 export const EMAIL_PREFS_KEY = 'email_prefs';

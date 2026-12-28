@@ -12,6 +12,8 @@ import { AuthService } from '../services/auth.service';
 import { PushService, PushState } from '../services/push.service';
 import { WidgetPromptService } from '../services/widget-prompt.service';
 import { WidgetsSheetComponent } from '../components/widget-prompt/widgets-sheet.component';
+import { AppUpdateService } from '../services/app-update.service';
+import { IDLE_UPDATE, UpdateState, percent } from '../models/app-update';
 import {
   UserProfile,
   AppSettings,
@@ -119,7 +121,46 @@ export class SettingsPage implements OnInit, OnDestroy {
     private mealService: MealService,
     private pushService: PushService,
     readonly widgetPrompt: WidgetPromptService,
+    readonly appUpdate: AppUpdateService,
   ) {}
+
+  /** In-app updates (Android): the update's progress, for the App section. */
+  update: UpdateState = IDLE_UPDATE;
+  checkingUpdate = false;
+
+  get appVersion(): string {
+    return this.appUpdate.installedName;
+  }
+
+  get updateLabel(): string {
+    const u = this.update;
+    const v = u.release?.versionName || '';
+    switch (u.stage) {
+      case 'downloading': return `Downloading ${percent(u.downloaded, u.total)}%`;
+      case 'ready':
+      case 'permission': return `Install ${v}`;
+      case 'available':
+      case 'error': return `Update to ${v}`;
+      default: return this.checkingUpdate ? 'Checking…' : 'Up to date';
+    }
+  }
+
+  /** Check for updates: opens the What's new page when there is one. */
+  async checkUpdates(): Promise<void> {
+    if (this.checkingUpdate) return;
+    if (this.update.stage !== 'idle') {
+      await this.appUpdate.openPage('update');
+      return;
+    }
+    this.checkingUpdate = true;
+    try {
+      const r = await this.appUpdate.checkNow();
+      if (r === 'latest') this.toastService.success("You're on the latest version", { detail: `MacroTracker ${this.appVersion}`, icon: 'checkmark-circle-outline' });
+      if (r === 'offline') this.toastService.error("Couldn't check for updates", { detail: "Try again when you're online" });
+    } finally {
+      this.checkingUpdate = false;
+    }
+  }
 
   /** Both home screen widgets, with an Add button each. */
   openWidgets(): void {
@@ -140,6 +181,7 @@ export class SettingsPage implements OnInit, OnDestroy {
       this.settingsSave$.pipe(debounceTime(400)).subscribe(() => this.persistSettings()),
     );
     this.refreshPushState();
+    this.subs.push(this.appUpdate.state$.subscribe((u) => (this.update = u)));
   }
 
   /** Permission can change in the phone's settings while the app is in the background. */

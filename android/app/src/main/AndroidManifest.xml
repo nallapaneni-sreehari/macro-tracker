@@ -64,4 +64,6 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Push notifications (Android 13+ asks the user) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- In-app updates: hand a downloaded update to Android's installer (update/AppUpdatePlugin) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

@@ -1,0 +1,79 @@
+<ion-content class="au" [fullscreen]="true">
+  <div class="au-wrap">
+    <button type="button" class="au-x" *ngIf="!required" (click)="close()" aria-label="Close">
+      <ion-icon name="close"></ion-icon>
+    </button>
+
+    <section class="au-hero">
+      <span class="au-k">{{ mode === 'whatsnew' ? "What's new in " : 'New in ' }}{{ release.versionName }}</span>
+      <h1>{{ title }}</h1>
+      <p *ngIf="release.sub">{{ release.sub }}</p>
+      <span class="au-meta" *ngIf="mode === 'update'">{{ hint }}</span>
+      <img class="au-milo" src="assets/milo/milo-happy.svg" alt="" />
+    </section>
+
+    <p class="au-req" *ngIf="required">
+      This version can't sync with MacroTracker any more. The update keeps all your meals and goals.
+    </p>
+
+    <ol class="au-feats">
+      <li class="au-feat" *ngFor="let f of features; let i = index" [style.animation-delay.ms]="80 + i * 50">
+        <span class="n">{{ i + 1 }}</span>
+        <div>
+          <b>{{ f.title }}</b>
+          <span *ngIf="f.text">{{ f.text }}</span>
+        </div>
+      </li>
+    </ol>
+  </div>
+</ion-content>
+
+<ion-footer class="au-foot">
+  <div class="au-foot-in" [ngSwitch]="view">
+    <ng-container *ngSwitchCase="'whatsnew'">
+      <button type="button" class="btn au-go" (click)="close()">Got it</button>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'available'">
+      <button type="button" class="btn au-go" (click)="update()">
+        <ion-icon name="arrow-down-circle-outline"></ion-icon>Update to {{ release.versionName }}
+      </button>
+      <button type="button" class="btn ghost au-later" *ngIf="!required" (click)="notNow()">Not now</button>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'downloading'">
+      <div class="au-prog" role="progressbar" aria-label="Downloading the update" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="pct">
+        <div class="au-bar"><i [style.width.%]="pct"></i></div>
+        <div class="au-num"><b>{{ pct }}%</b><span>{{ progressLine }}</span></div>
+      </div>
+      <button type="button" class="btn ghost au-later" *ngIf="!required" (click)="background()">Download in the background</button>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'ready'">
+      <div class="au-prog">
+        <div class="au-bar done"><i style="width: 100%"></i></div>
+        <div class="au-num"><b><ion-icon name="checkmark-circle"></ion-icon>Downloaded</b><span>{{ sizeText }}{{ sizeText ? ' · ' : '' }}checked</span></div>
+      </div>
+      <button type="button" class="btn au-go" (click)="install()">Install now</button>
+      <p class="au-note">Android asks once more to confirm. Your meals and goals stay as they are.</p>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'permission'">
+      <div class="au-step">
+        <img src="assets/milo/milo-think.svg" alt="" />
+        <div>
+          <b>One-time step</b>
+          <span>Android asks you to allow MacroTracker to install its own updates. Turn on <b>Allow from this source</b>, then come back. You only do this once.</span>
+        </div>
+      </div>
+      <button type="button" class="btn au-go" (click)="allow()">Open the switch</button>
+      <button type="button" class="btn ghost au-later" *ngIf="!required" (click)="notNow()">Not now</button>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'error'">
+      <div class="au-err" role="alert"><ion-icon name="alert-circle-outline"></ion-icon><span>{{ error.text }}</span></div>
+      <button type="button" class="btn au-go" *ngIf="error.retry" (click)="retry()">Try again</button>
+      <button type="button" class="btn ghost au-later" *ngIf="!required" (click)="notNow()">Not now</button>
+    </ng-container>
+  </div>
+</ion-footer>
