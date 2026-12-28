@@ -1,0 +1,83 @@
+<section class="card milo-ideas" *ngIf="visible && result as r" aria-label="Milo's meal ideas">
+  <div class="mi-h">
+    <img class="mi-milo" src="assets/milo/milo-happy.svg" alt="" />
+    <div class="mi-t">
+      <b>{{ title }}</b>
+      <span>{{ subtitle }}</span>
+    </div>
+    <button type="button" class="icon-btn sm mi-x" (click)="hide()" aria-label="Hide Milo's ideas for today">
+      <ion-icon name="close"></ion-icon>
+    </button>
+  </div>
+
+  <div class="mi-row" *ngFor="let i of r.ideas; trackBy: trackIdea">
+    <button type="button" class="mi-main" (click)="open(i)">
+      <b>{{ i.name }}</b>
+      <span>{{ i.calories | number: '1.0-0' }} kcal · <em>{{ i.protein | number: '1.0-0' }} g protein</em><ng-container *ngIf="i.timesHad > 1"> · you have this often</ng-container></span>
+    </button>
+    <button type="button" class="mi-add" [disabled]="busy" (click)="logIdea(i)" [attr.aria-label]="'Add ' + i.name + ' to ' + r.meal">
+      <ion-icon name="add"></ion-icon>
+    </button>
+  </div>
+
+  <div class="mi-foot">
+    <button type="button" class="mini muted" (click)="otherIdeas()"><ion-icon name="refresh"></ion-icon>Other ideas</button>
+  </div>
+</section>
+
+<!-- One idea: Milo's reason, a portion, then log it -->
+<ion-modal
+  class="settings-sheet"
+  [isOpen]="!!sel"
+  [breakpoints]="[0, 1]"
+  [initialBreakpoint]="1"
+  [handle]="true"
+  (didDismiss)="sel = null">
+  <ng-template>
+    <div class="sheet mi-sheet" *ngIf="shown as s">
+      <div class="ms-h">
+        <img src="assets/milo/milo-happy.svg" alt="" />
+        <div>
+          <h2>{{ s.name }}</h2>
+          <span class="ms-to">Add to {{ result?.meal }}</span>
+        </div>
+      </div>
+
+      <p class="ms-say">{{ reason }}</p>
+
+      <ul class="ms-foods">
+        <li *ngFor="let f of s.items"><span>{{ f.name }}</span><small>{{ amount(f) }} · {{ f.macros.calories | number: '1.0-0' }} kcal</small></li>
+      </ul>
+
+      <div class="ms-lbl">Portion</div>
+      <div class="ms-chips" role="radiogroup" aria-label="Portion">
+        <button
+          type="button"
+          *ngFor="let p of portions"
+          class="ms-chip"
+          role="radio"
+          [attr.aria-checked]="portion === p.by"
+          [class.on]="portion === p.by"
+          (click)="portion = p.by">
+          {{ p.label }}<small>{{ kcalAt(p.by) | number: '1.0-0' }} kcal</small>
+        </button>
+      </div>
+
+      <div class="ms-stats">
+        <span><b>{{ s.calories | number: '1.0-0' }}</b> kcal</span>
+        <span class="p"><i></i>{{ s.protein | number: '1.0-0' }} g</span>
+        <span class="c"><i></i>{{ s.carbs | number: '1.0-0' }} g</span>
+        <span class="f"><i></i>{{ s.fat | number: '1.0-0' }} g</span>
+      </div>
+      <div class="ms-fit" *ngIf="(result?.proteinLeft ?? 0) >= 5" aria-hidden="true"><i [style.width.%]="fitPct"></i></div>
+      <p class="ms-after">{{ afterText }}</p>
+
+      <div class="btn-row">
+        <button type="button" class="btn soft" (click)="otherFromSheet()">Other ideas</button>
+        <button type="button" class="btn" [disabled]="busy" (click)="sel && logIdea(sel, portion)">
+          Log to {{ result?.meal }}<ion-icon name="checkmark"></ion-icon>
+        </button>
+      </div>
+    </div>
+  </ng-template>
+</ion-modal>

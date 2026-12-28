@@ -23,6 +23,8 @@ MILO = {
               f'<ellipse cx="50" cy="71" rx="6" ry="5" fill="{INK}"/>',
     "thirsty": TOP + f'<circle cx="50" cy="62" r="30" fill="#7DD3FC"/><circle cx="41" cy="58" r="4" fill="{INK}"/><circle cx="59" cy="58" r="4" fill="{INK}"/>'
                f'<path d="M43 70H57" stroke="{INK}" stroke-width="4" stroke-linecap="round"/><path d="M80 40C76 46 76 50 80 50C84 50 84 46 80 40Z" fill="#0284C7"/>',
+    "think": TOP + f'<circle cx="50" cy="62" r="30" fill="{MINT}"/><circle cx="43" cy="55" r="4" fill="{INK}"/><circle cx="61" cy="55" r="4" fill="{INK}"/>'
+             f'<path d="M44 70H56" stroke="{INK}" stroke-width="4" stroke-linecap="round"/><circle cx="80" cy="34" r="4" fill="#C4B5FD"/><circle cx="88" cy="24" r="6" fill="#C4B5FD"/>',
     "proud": TOP + f'<circle cx="50" cy="62" r="30" fill="{LIME}"/><path d="M36 59Q41 53 46 59M54 59Q59 53 64 59" fill="none" stroke="{INK}" stroke-width="4" stroke-linecap="round"/>'
              f'<path d="M40 67Q50 78 60 67Z" fill="{INK}"/>' + BLUSH,
 }
@@ -57,6 +59,10 @@ write("docs/brand/sprout-mark.svg", svg(100, 100, sprout(stem=DEEP, left="#10B98
 write("docs/brand/sprout-mono.svg", svg(100, 100, sprout(stem="#fff", left="#fff", right="#fff", sw=6)))
 for mood, body in MILO.items():
     write(f"docs/brand/milo/milo-{mood}.svg", svg(100, 100, body))
+    # The app's copies (Milo's card, Add a meal, the Milo chat)
+    write(f"src/assets/milo/milo-{mood}.svg", svg(100, 100, body))
+# Close crop of happy Milo for small buttons (log bar, chat avatar)
+write("src/assets/milo/milo-face.svg", svg(100, 100, MILO["happy"], "8 6 84 88"))
 
 # Android small notification icon: the sprout in white only (the system tints it).
 stat = """<?xml version="1.0" encoding="utf-8"?>

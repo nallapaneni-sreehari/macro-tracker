@@ -9,6 +9,15 @@
     </button>
   </div>
 
+  <button type="button" class="milo-ask" *ngIf="miloIdeas" (click)="askMilo()">
+    <img src="assets/milo/milo-hungry.svg" alt="" />
+    <span class="ma-t">
+      <b>Not sure what to eat?</b>
+      <small>Milo has {{ miloIdeas.count }} {{ miloIdeas.meal.toLowerCase() }} {{ miloIdeas.count === 1 ? 'idea' : 'ideas' }} that fit what's left today</small>
+    </span>
+    <ion-icon name="chevron-forward"></ion-icon>
+  </button>
+
   <div class="tiles" role="list">
     <button
       *ngFor="let tile of tiles"

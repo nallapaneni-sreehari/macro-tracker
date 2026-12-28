@@ -148,6 +148,9 @@
       </div>
     </div>
 
+    <!-- Milo's meal ideas (today only, from 11 am) -->
+    <app-milo-ideas [date]="selectedDate" [isToday]="isToday"></app-milo-ideas>
+
     <!-- Meals -->
     <h3 class="caption">Meals <span class="hint" *ngIf="log && log.meals.length">Swipe left for options · hold to rename</span></h3>
     <div class="group meals">

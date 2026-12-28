@@ -51,6 +51,36 @@
   cursor: pointer;
 }
 
+// "Not sure what to eat?": opens Milo's card on Today.
+.milo-ask {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 10px 12px 10px 8px;
+  border: 1.5px solid var(--sheet-accent-soft);
+  border-radius: 16px;
+  background: var(--sheet-accent-soft);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+
+  img { width: 44px; height: 44px; flex: none; }
+
+  .ma-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  b { font-size: 14.5px; font-weight: 700; }
+  small { font-size: 12.5px; color: var(--sheet-muted); line-height: 1.35; }
+  ion-icon { flex: none; font-size: 18px; color: var(--sheet-accent); }
+
+  &:hover,
+  &:focus-visible { border-color: var(--sheet-accent); outline: none; }
+  &:active { transform: scale(0.98); }
+}
+
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -8,6 +8,7 @@ import { MealService } from '../services/meal.service';
 import { AstraPage } from '../astra/astra.page';
 import { ScanFoodPage } from '../scan-food/scan-food.page';
 import { AddMealSheetComponent, AddMealChoice } from '../components/add-meal-sheet/add-meal-sheet.component';
+import { MiloIdeasComponent } from '../components/milo-ideas/milo-ideas.component';
 import { ToastService } from '../services/toast.service';
 import { DialogService } from '../services/dialog.service';
 import { SettingsService } from '../services/settings.service';
@@ -37,6 +38,7 @@ import {
 })
 export class TodayPage implements OnInit, OnDestroy {
   @ViewChild(LogBarComponent) logBar?: LogBarComponent;
+  @ViewChild(MiloIdeasComponent) miloIdeas?: MiloIdeasComponent;
   log: DailyLog | null = null;
   goals: MacroGoals = { calories: 2000, protein: 150, carbs: 250, fat: 65, fiber: 30 };
   dailyMacros: Macros = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 };
@@ -335,6 +337,7 @@ export class TodayPage implements OnInit, OnDestroy {
         dayLabel: this.isToday ? 'today' : this.formatDayLabel(this.selectedDate),
         existingMealNames: (this.log?.meals || []).map((m) => m.name),
         templates,
+        miloIdeas: this.isToday ? this.miloIdeas?.summary ?? null : null,
       },
       cssClass: 'add-meal-sheet-modal',
       breakpoints: [0, 1],
@@ -344,6 +347,10 @@ export class TodayPage implements OnInit, OnDestroy {
     await modal.present();
 
     const { data, role } = await modal.onWillDismiss<AddMealChoice>();
+    if (role === 'milo') {
+      await this.miloIdeas?.reveal();
+      return;
+    }
     if (role !== 'add' || !data) return;
 
     try {

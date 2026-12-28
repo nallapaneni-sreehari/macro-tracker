@@ -1,8 +1,11 @@
 <ion-header class="ion-no-border milo-header">
   <header class="page-head">
     <div class="tt">
-      <h1 class="page-title">Milo</h1>
-      <div class="page-sub">Your nutrition assistant</div>
+      <img class="head-milo" src="assets/milo/milo-happy.svg" alt="" />
+      <div>
+        <h1 class="page-title">Milo</h1>
+        <div class="page-sub">Your nutrition assistant</div>
+      </div>
     </div>
     <div class="page-actions">
       <button type="button" class="icon-btn" aria-label="Clear chat" (click)="clearChat()">
@@ -28,7 +31,7 @@
       >
         <!-- Assistant avatar -->
         <div *ngIf="msg.role === 'assistant'" class="msg-avatar">
-          <ion-icon name="sparkles"></ion-icon>
+          <img src="assets/milo/milo-face.svg" alt="" />
         </div>
 
         <!-- Bubble -->
@@ -39,7 +42,7 @@
 
       <!-- Typing indicator -->
       <div *ngIf="loading" class="message-row row-assistant">
-        <div class="msg-avatar"><ion-icon name="sparkles"></ion-icon></div>
+        <div class="msg-avatar thinking"><img src="assets/milo/milo-face.svg" alt="" /></div>
         <div class="bubble bubble-assistant typing-bubble">
           <span class="dot"></span><span class="dot"></span><span class="dot"></span>
         </div>

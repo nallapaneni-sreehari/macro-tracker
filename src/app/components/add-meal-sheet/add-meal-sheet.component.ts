@@ -40,6 +40,8 @@ export class AddMealSheetComponent implements OnInit {
   /** Names of meals already logged that day (marked with a check, still addable). */
   @Input() existingMealNames: string[] = [];
   @Input() templates: MealTemplate[] = [];
+  /** Milo's ideas for today, if he has any: offered at the top (dismisses with role "milo"). */
+  @Input() miloIdeas: { meal: string; count: number } | null = null;
 
   tiles: MealTypeTile[] = [];
   templateChips: TemplateChip[] = [];
@@ -71,6 +73,11 @@ export class AddMealSheetComponent implements OnInit {
     if (!name) return;
     const icon = MEAL_ICONS[name] || MEAL_ICONS[this.titleCase(name)] || CUSTOM_ICON;
     this.choose({ kind: 'custom', name, icon });
+  }
+
+  /** Close the sheet; Today then shows Milo's card and scrolls to it. */
+  askMilo(): void {
+    this.modalCtrl.dismiss(null, 'milo');
   }
 
   close(): void {
