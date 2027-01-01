@@ -115,15 +115,22 @@ export class MealDetailPage implements OnInit, OnDestroy {
   }
 
   async saveAsTemplate(): Promise<void> {
-    if (!this.meal) return;
+    const meal = this.meal;
+    if (!meal) return;
     const template: MealTemplate = {
       id: generateId(),
-      name: this.meal.name,
-      icon: this.meal.icon,
-      items: [...this.meal.items],
+      name: meal.name,
+      icon: meal.icon,
+      items: meal.items.map((i) => ({ ...i })),
     };
-    await this.mealService.saveTemplate(template);
-    this.toastService.success(`${this.meal.name} saved as a template`, { icon: 'bookmark-outline' });
+    // Answer the tap at once; only a failure to keep it on the phone swaps the toast for an error.
+    const toast = this.toastService.success(`${meal.name} saved as a template`, { icon: 'bookmark-outline' });
+    try {
+      await this.mealService.saveTemplate(template);
+    } catch {
+      this.toastService.dismiss(toast);
+      this.toastService.error("Couldn't save the template", { action: { label: 'Retry', handler: () => this.saveAsTemplate() } });
+    }
   }
 
   async toggleComplete(): Promise<void> {

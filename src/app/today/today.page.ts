@@ -531,11 +531,14 @@ export class TodayPage implements OnInit, OnDestroy {
   async saveMealTemplate(meal: Meal): Promise<void> {
     this.openMealId = null;
     if (!meal.items.length) return;
+    const template: MealTemplate = { id: generateId(), name: meal.name, icon: meal.icon, items: meal.items.map((i) => ({ ...i })) };
+    // Answer the tap at once: the save keeps a copy on the phone first, and only a failure
+    // there throws (a slow or missing network does not), so the toast is swapped for an error then.
+    const toast = this.toastService.success(`${meal.name} saved as a template`, { icon: 'bookmark-outline' });
     try {
-      const template: MealTemplate = { id: generateId(), name: meal.name, icon: meal.icon, items: meal.items.map((i) => ({ ...i })) };
       await this.mealService.saveTemplate(template);
-      this.toastService.success(`${meal.name} saved as a template`, { icon: 'bookmark-outline' });
     } catch {
+      this.toastService.dismiss(toast);
       this.toastService.error("Couldn't save the template", { action: { label: 'Retry', handler: () => this.saveMealTemplate(meal) } });
     }
   }
